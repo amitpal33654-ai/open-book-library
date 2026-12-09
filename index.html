@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenBook Feed — Open-Access Digital Library</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --card-2: #1e232d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --border: #282e3a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.45; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(15, 17, 21, 0.95); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); padding: 10px 12px;
+    }
+    .top-bar {
+      max-width: 1180px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .search-box {
+      flex: 1; min-width: 190px; max-width: 440px;
+      display: flex; gap: 6px;
+    }
+    .search-box input {
+      width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    .search-box input::placeholder { color: var(--muted); }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.84rem;
+      transition: 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active { background: var(--accent); color: #081018; font-weight: 600; border-color: var(--accent); }
+
+    .cats {
+      max-width: 1180px; margin: 8px auto 0;
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    }
+    .cats button { white-space: nowrap; font-size: 0.8rem; padding: 5px 10px; }
+
+    main { max-width: 1180px; margin: 14px auto; padding: 0 12px 60px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 16px; }
+    }
+
+    .book-card {
+      position: relative; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; display: flex; flex-direction: column;
+    }
+    .cover-wrap {
+      position: relative; aspect-ratio: 3 / 4; background: var(--card-2);
+      border-radius: 12px 12px 0 0; overflow: hidden;
+    }
+    .cover-wrap img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .badge {
+      position: absolute; top: 8px; left: 8px;
+      background: rgba(15, 17, 21, 0.88); border: 1px solid var(--border);
+      font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Compact Summary Popup (Hover on desktop + Tap toggle on mobile/desktop) */
+    .summary-popup {
+      display: none; position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10;
+      background: rgba(12, 15, 20, 0.96); border: 1px solid var(--accent);
+      border-radius: 8px; padding: 8px; font-size: 0.75rem; color: #e2e8f0;
+    }
+    @media (hover: hover) {
+      .book-card:hover .summary-popup { display: block; }
+    }
+    .summary-popup.open { display: block; }
+
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+    .book-title {
+      font-size: 0.88rem; font-weight: 600;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .book-meta { font-size: 0.74rem; color: var(--muted); }
+
+    .actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
+    .actions a, .actions button {
+      font-size: 0.74rem; padding: 5px 7px; text-decoration: none;
+      border-radius: 7px; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn-read { background: var(--accent); color: #07121a; font-weight: 600; border: none; }
+    .btn-save.saved { border-color: var(--accent-2); color: var(--accent-2); }
+
+    .social-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px;
+      border-top: 1px solid var(--border); padding-top: 7px; font-size: 0.72rem;
+    }
+    .social-row button { font-size: 0.72rem; padding: 4px 7px; }
+
+    #status { text-align: center; color: var(--muted); padding: 20px; font-size: 0.88rem; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.75); align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 16px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .comment-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+    .comment-item { background: var(--card-2); padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; }
+    textarea {
+      width: 100%; min-height: 68px; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="brand">OpenBook Feed</div>
+      <div class="search-box">
+        <input id="searchInput" type="text" placeholder="Search books, topics, or authors..." aria-label="Search books, topics, or authors" />
+        <button id="searchBtn">Search</button>
+      </div>
+      <div>
+        <button id="tabFeed" class="active">Explore Feed</button>
+        <button id="tabLibrary">My Library (<span id="libCount">0</span>)</button>
+      </div>
+    </div>
+    <div class="cats" id="categoryBar">
+      <button class="active" data-cat="all">All</button>
+      <button data-cat="medical">Medical &amp; Health</button>
+      <button data-cat="science">Science &amp; Biology</button>
+      <button data-cat="history">History</button>
+      <button data-cat="literature">Literature</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid" id="bookGrid"></div>
+    <div id="status">Loading books...</div>
+    <div id="sentinel" style="height: 20px;"></div>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">Notes &amp; Comments</h3>
+        <button id="closeModal">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_COVER = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400">
+        <rect width="300" height="400" fill="#1e232d"/>
+        <rect x="24" y="24" width="252" height="352" rx="10" fill="none" stroke="#334155" stroke-width="2"/>
+        <text x="150" y="190" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="18" text-anchor="middle">Open Access Book</text>
+        <text x="150" y="218" fill="#64748b" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">No Cover Available</text>
+      </svg>`
+    );
+
+    const state = {
+      view: "feed",
+      category: "all",
+      query: "",
+      page: 1,
+      loading: false,
+      hasMore: true,
+      books: [],
+      library: JSON.parse(localStorage.getItem("ob_library") || "{}"),
+      reactions: JSON.parse(localStorage.getItem("ob_reactions") || "{}"),
+      comments: JSON.parse(localStorage.getItem("ob_comments") || "{}")
+    };
+
+    const grid = document.getElementById("bookGrid");
+    const statusEl = document.getElementById("status");
+    const libCountEl = document.getElementById("libCount");
+
+    function updateLibCount() {
+      libCountEl.textContent = Object.keys(state.library).length;
+    }
+
+    function detectCategory(text = "") {
+      const t = text.toLowerCase();
+      if (/medic|health|anatom|patholog|ayurved|clinic|pharmac/.test(t)) return "medical";
+      if (/scien|biolog|physic|chem|ecolog|cell|astron/.test(t)) return "science";
+      if (/histor|ancie|empire|war|chronicle|cultur/.test(t)) return "history";
+      return "literature";
+    }
+
+    function pickBestCopy(doc) {
+      const iaId = Array.isArray(doc.ia) ? doc.ia[0] : null;
+      const readUrl = iaId
+        ? `https://archive.org/details/${encodeURIComponent(iaId)}`
+        : `https://openlibrary.org${doc.key}`;
+      const downloadUrl = iaId
+        ? `https://archive.org/download/${encodeURIComponent(iaId)}`
+        : readUrl;
+      return {
+        readUrl,
+        downloadUrl,
+        qualityLabel: iaId ? "Internet Archive Edition" : "Open Library Edition"
+      };
+    }
+
+    function normalizeDoc(doc) {
+      const id = doc.key || doc.cover_edition_key || Math.random().toString(36).slice(2);
+      const title = doc.title || "Untitled Open Book";
+      const author = (doc.author_name && doc.author_name[0]) || "Unknown Author";
+      const subjects = (doc.subject || []).slice(0, 4).join(", ");
+      const coverUrl = doc.cover_i
+        ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+        : FALLBACK_COVER;
+      const copy = pickBestCopy(doc);
+      const category = state.category !== "all" ? state.category : detectCategory(`${title} ${subjects}`);
+      const summary = subjects
+        ? `Subjects: ${subjects} (${doc.first_publish_year || "Public Domain"})`
+        : `Open-access edition (${doc.first_publish_year || "Archive"}) — ${copy.qualityLabel}.`;
+
+      return { id, title, author, coverUrl, category, summary, ...copy };
+    }
+
+    async function fetchBatch(reset = false) {
+      if (state.loading || (!state.hasMore && !reset)) return;
+      state.loading = true;
+      if (reset) {
+        state.page = 1;
+        state.books = [];
+        state.hasMore = true;
+        grid.innerHTML = "";
+      }
+      statusEl.textContent = "Loading books...";
+
+      const catTerms = {
+        all: "public domain classic science history",
+        medical: "medicine health anatomy physiology",
+        science: "science biology physics chemistry",
+        history: "world history ancient civilization",
+        literature: "literature essays philosophy classics"
+      };
+
+      const qText = state.query.trim() || catTerms[state.category] || catTerms.all;
+      const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(qText)}&limit=12&page=${state.page}&fields=key,title,author_name,cover_i,ia,subject,first_publish_year`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const docs = data.docs || [];
+        const normalized = docs.map(normalizeDoc);
+
+        const seen = new Set(state.books.map(b => b.id));
+        const uniqueNew = normalized.filter(b => !seen.has(b.id));
+        state.books.push(...uniqueNew);
+        renderBooks(uniqueNew);
+
+        state.page += 1;
+        state.hasMore = docs.length === 12;
+        statusEl.textContent = state.books.length
+          ? (state.hasMore ? "Scroll down to load more books..." : "All available results shown.")
+          : "No books found. Try another search term.";
+      } catch (err) {
+        statusEl.textContent = "Unable to load books right now. Please try again shortly.";
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    function toggleSave(book) {
+      if (state.library[book.id]) {
+        delete state.library[book.id];
+      } else {
+        state.library[book.id] = book;
+      }
+      localStorage.setItem("ob_library", JSON.stringify(state.library));
+      updateLibCount();
+      if (state.view === "library") renderLibrary();
+      else rerenderAll();
+    }
+
+    function reactBook(id, type) {
+      const cur = state.reactions[id] || { likes: 0, dislikes: 0, voted: null };
+      if (cur.voted === type) {
+        cur[type === "like" ? "likes" : "dislikes"] = Math.max(0, cur[type === "like" ? "likes" : "dislikes"] - 1);
+        cur.voted = null;
+      } else {
+        if (cur.voted === "like") cur.likes = Math.max(0, cur.likes - 1);
+        if (cur.voted === "dislike") cur.dislikes = Math.max(0, cur.dislikes - 1);
+        cur[type === "like" ? "likes" : "dislikes"] += 1;
+        cur.voted = type;
+      }
+      state.reactions[id] = cur;
+      localStorage.setItem("ob_reactions", JSON.stringify(state.reactions));
+      rerenderAll();
+    }
+
+    function openComments(book) {
+      const backdrop = document.getElementById("modalBackdrop");
+      const titleEl = document.getElementById("modalTitle");
+      const bodyEl = document.getElementById("modalBody");
+      const list = state.comments[book.id] || [];
+
+      titleEl.textContent = `Comments — ${book.title}`;
+      bodyEl.innerHTML = `
+        <p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px;">${escapeHtml(book.summary)}</p>
+        <textarea id="commentInput" placeholder="Write a note, review, or comment about this book..."></textarea>
+        <button id="postCommentBtn" class="btn-read">Post Comment</button>
+        <div class="comment-list" id="commentList">
+          ${list.length
+            ? list.map(c => `<div class="comment-item">${escapeHtml(c)}</div>`).join("")
+            : `<div class="comment-item">No comments yet. Add the first note.</div>`}
+        </div>
+      `;
+      backdrop.classList.add("open");
+
+      document.getElementById("postCommentBtn").onclick = () => {
+        const val = document.getElementById("commentInput").value.trim();
+        if (!val) return;
+        state.comments[book.id] = [val, ...(state.comments[book.id] || [])];
+        localStorage.setItem("ob_comments", JSON.stringify(state.comments));
+        openComments(book);
+        rerenderAll();
+      };
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function createCard(book) {
+      const saved = Boolean(state.library[book.id]);
+      const rx = state.reactions[book.id] || { likes: 0, dislikes: 0, voted: null };
+      const cCount = (state.comments[book.id] || []).length;
+
+      const card = document.createElement("article");
+      card.className = "book-card";
+      card.innerHTML = `
+        <div class="cover-wrap">
+          <img src="${book.coverUrl}" alt="${escapeHtml(book.title)}" loading="lazy" />
+          <span class="badge">${escapeHtml(book.category.toUpperCase())}</span>
+          <div class="summary-popup">${escapeHtml(book.summary)}</div>
+        </div>
+        <div class="card-body">
+          <div class="book-title">${escapeHtml(book.title)}</div>
+          <div class="book-meta">${escapeHtml(book.author)} • ${escapeHtml(book.qualityLabel)}</div>
+          <div class="actions">
+            <a class="btn-read" href="${book.readUrl}" target="_blank" rel="noopener">Read</a>
+            <a href="${book.downloadUrl}" target="_blank" rel="noopener">Download</a>
+            <button class="btn-summary-toggle" type="button">Summary</button>
+            <button class="btn-save ${saved ? "saved" : ""}" type="button">${saved ? "Saved" : "+ Library"}</button>
+          </div>
+          <div class="social-row">
+            <div>
+              <button class="like-btn ${rx.voted === "like" ? "active" : ""}" type="button">Like ${rx.likes}</button>
+              <button class="dislike-btn ${rx.voted === "dislike" ? "active" : ""}" type="button">Dislike ${rx.dislikes}</button>
+            </div>
+            <button class="cmt-btn" type="button">Notes (${cCount})</button>
+          </div>
+        </div>
+      `;
+
+      const imgEl = card.querySelector("img");
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_COVER;
+      };
+
+      const popupEl = card.querySelector(".summary-popup");
+      card.querySelector(".btn-summary-toggle").onclick = () => {
+        popupEl.classList.toggle("open");
+      };
+
+      card.querySelector(".btn-save").onclick = () => toggleSave(book);
+      card.querySelector(".like-btn").onclick = () => reactBook(book.id, "like");
+      card.querySelector(".dislike-btn").onclick = () => reactBook(book.id, "dislike");
+      card.querySelector(".cmt-btn").onclick = () => openComments(book);
+      return card;
+    }
+
+    function renderBooks(list) {
+      list.forEach(b => grid.appendChild(createCard(b)));
+    }
+
+    function renderLibrary() {
+      grid.innerHTML = "";
+      const items = Object.values(state.library);
+      if (!items.length) {
+        statusEl.textContent = "Your library is empty. Click '+ Library' on any book to save it.";
+        return;
+      }
+      statusEl.textContent = `Saved books (${items.length}):`;
+      renderBooks(items);
+    }
+
+    function rerenderAll() {
+      if (state.view === "library") {
+        renderLibrary();
+      } else {
+        grid.innerHTML = "";
+        renderBooks(state.books);
+      }
+    }
+
+    document.getElementById("closeModal").onclick = () => {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    };
+
+    document.getElementById("searchBtn").onclick = () => {
+      state.view = "feed";
+      state.query = document.getElementById("searchInput").value;
+      document.getElementById("tabFeed").classList.add("active");
+      document.getElementById("tabLibrary").classList.remove("active");
+      fetchBatch(true);
+    };
+
+    document.getElementById("searchInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("searchBtn").click();
+    });
+
+    document.querySelectorAll("#categoryBar button").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("#categoryBar button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.category = btn.dataset.cat;
+        state.view = "feed";
+        document.getElementById("tabFeed").classList.add("active");
+        document.getElementById("tabLibrary").classList.remove("active");
+        fetchBatch(true);
+      };
+    });
+
+    document.getElementById("tabFeed").onclick = () => {
+      state.view = "feed";
+      document.getElementById("tabFeed").classList.add("active");
+      document.getElementById("tabLibrary").classList.remove("active");
+      rerenderAll();
+      statusEl.textContent = state.hasMore ? "Scroll down to load more books..." : "";
+    };
+
+    document.getElementById("tabLibrary").onclick = () => {
+      state.view = "library";
+      document.getElementById("tabLibrary").classList.add("active");
+      document.getElementById("tabFeed").classList.remove("active");
+      renderLibrary();
+    };
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && state.view === "feed") {
+        fetchBatch(false);
+      }
+    }, { rootMargin: "200px" });
+
+    observer.observe(document.getElementById("sentinel"));
+    updateLibCount();
+    fetchBatch(true);
+  </script>
+</body>
+</html>
