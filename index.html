@@ -73,10 +73,13 @@
       width: 100%; height: 100%; object-fit: cover; display: block;
     }
     .badge {
-      position: absolute; top: 8px; left: 8px;
+      position: absolute; top: 8px; left: 8px; z-index: 3;
       background: rgba(15, 17, 21, 0.88); border: 1px solid var(--border);
       font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; color: var(--accent);
       font-weight: 600;
+    }
+    .cover-save-btn {
+      display: none;
     }
 
     .summary-popup {
@@ -98,8 +101,8 @@
 
     .actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
     .actions button {
-      font-size: 0.74rem; padding: 5px 7px; border-radius: 7px;
-      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.74rem; padding: 5px 8px; border-radius: 7px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     }
     .btn-read { background: var(--accent) !important; color: #07121a !important; font-weight: 600; border: none !important; }
     .btn-save.saved { border-color: var(--accent-2); color: var(--accent-2); }
@@ -109,6 +112,38 @@
       border-top: 1px solid var(--border); padding-top: 7px; font-size: 0.72rem;
     }
     .social-row button { font-size: 0.72rem; padding: 4px 7px; }
+
+    /* Phone-only UI layout (strictly <= 719px) */
+    @media (max-width: 719px) {
+      .book-card .cover-save-btn {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 3px;
+        position: absolute !important;
+        top: 8px !important;
+        right: 8px !important;
+        left: auto !important;
+        bottom: auto !important;
+        z-index: 4;
+        background: rgba(23, 26, 33, 0.88);
+        color: var(--text);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        padding: 3px 8px;
+        font-size: 0.7rem;
+        font-weight: 600;
+      }
+      .book-card .cover-save-btn.saved {
+        border-color: var(--accent-2);
+        color: var(--accent-2);
+      }
+      .book-card .actions .btn-save {
+        display: none !important;
+      }
+      .book-card .actions .btn-download {
+        padding: 5px 9px;
+      }
+    }
 
     #status { text-align: center; color: var(--muted); padding: 20px; font-size: 0.88rem; }
 
@@ -192,6 +227,8 @@
         <text x="150" y="218" fill="#64748b" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">No Cover Available</text>
       </svg>`
     );
+
+    const DOWNLOAD_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
 
     const state = {
       view: "feed",
@@ -481,10 +518,12 @@
         alert("Direct file download is not available for this book.");
         return;
       }
-      const originalText = btnEl.textContent;
-      btnEl.textContent = "Selecting Best...";
+      const originalHtml = btnEl.innerHTML;
+      btnEl.disabled = true;
+      btnEl.innerHTML = `...`;
       const info = await inspectItemFormats(book.iaId);
-      btnEl.textContent = originalText;
+      btnEl.disabled = false;
+      btnEl.innerHTML = originalHtml;
 
       if (!info.bestDownloadUrl) {
         alert("No valid downloadable file found for this book.");
@@ -554,6 +593,7 @@
       const saved = Boolean(state.library[book.id]);
       const rx = state.reactions[book.id] || { likes: 0, dislikes: 0, voted: null };
       const cCount = (state.comments[book.id] || []).length;
+      const saveLabel = saved ? "Saved" : "+ Library";
 
       const card = document.createElement("article");
       card.className = "book-card";
@@ -561,6 +601,7 @@
         <div class="cover-wrap">
           <img src="${book.coverUrl}" alt="${escapeHtml(book.title)}" loading="lazy" />
           <span class="badge">${escapeHtml(book.category.toUpperCase())}</span>
+          <button class="cover-save-btn ${saved ? "saved" : ""}" type="button" aria-label="${saveLabel}">${saveLabel}</button>
           <div class="summary-popup">${escapeHtml(book.summary)}</div>
         </div>
         <div class="card-body">
@@ -568,14 +609,14 @@
           <div class="book-meta">${escapeHtml(book.author)} • ${escapeHtml(book.qualityLabel)}</div>
           <div class="actions">
             <button class="btn-read" type="button">Read</button>
-            <button class="btn-download" type="button">Download Best</button>
+            <button class="btn-download" type="button" aria-label="Download best file" title="Download best file">${DOWNLOAD_ICON_SVG}</button>
             <button class="btn-summary-toggle" type="button">Summary</button>
-            <button class="btn-save ${saved ? "saved" : ""}" type="button">${saved ? "Saved" : "+ Library"}</button>
+            <button class="btn-save ${saved ? "saved" : ""}" type="button">${saveLabel}</button>
           </div>
           <div class="social-row">
             <div>
-              <button class="like-btn ${rx.voted === "like" ? "active" : ""}" type="button">Like ${rx.likes}</button>
-              <button class="dislike-btn ${rx.voted === "dislike" ? "active" : ""}" type="button">Dislike ${rx.dislikes}</button>
+              <button class="like-btn ${rx.voted === "like" ? "active" : ""}" type="button" aria-label="Like">👍 ${rx.likes}</button>
+              <button class="dislike-btn ${rx.voted === "dislike" ? "active" : ""}" type="button" aria-label="Dislike">👎 ${rx.dislikes}</button>
             </div>
             <button class="cmt-btn" type="button">Notes (${cCount})</button>
           </div>
@@ -597,6 +638,7 @@
       const dlBtn = card.querySelector(".btn-download");
       dlBtn.onclick = () => startDirectDownload(book, dlBtn);
 
+      card.querySelector(".cover-save-btn").onclick = () => toggleSave(book);
       card.querySelector(".btn-save").onclick = () => toggleSave(book);
       card.querySelector(".like-btn").onclick = () => reactBook(book.id, "like");
       card.querySelector(".dislike-btn").onclick = () => reactBook(book.id, "dislike");
