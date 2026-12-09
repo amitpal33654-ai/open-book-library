@@ -26,8 +26,8 @@
     .search-box { flex: 1; min-width: 190px; max-width: 440px; display: flex; gap: 6px; }
     .search-box input { width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 0.9rem; border: 1px solid var(--border); background: var(--card); color: var(--text); }
     .search-box input::placeholder { color: var(--muted); }
-    button, select { cursor: pointer; border: 1px solid var(--border); background: var(--card-2); color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.84rem; transition: 0.15s ease; }
-    button:hover, select:hover { border-color: var(--accent); }
+    button, select, a.btn-link { cursor: pointer; border: 1px solid var(--border); background: var(--card-2); color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.84rem; transition: 0.15s ease; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    button:hover, select:hover, a.btn-link:hover { border-color: var(--accent); }
     button.active { background: var(--accent); color: #081018; font-weight: 600; border-color: var(--accent); }
     .cats { max-width: 1180px; margin: 8px auto 0; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
     .cats button { white-space: nowrap; font-size: 0.8rem; padding: 5px 10px; }
@@ -66,19 +66,114 @@
     .footer-bar { text-align: center; padding: 20px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
     #status { color: var(--muted); font-size: 0.88rem; }
     #loadMoreBtn { display: none; padding: 9px 18px; font-weight: 600; border-color: var(--accent); color: var(--accent); }
-    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.8); align-items: center; justify-content: center; padding: 10px; }
+
+    /* Base Modal (Reader) */
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 10px; }
     .modal-backdrop.open { display: flex; }
     .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 960px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 14px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
     .reader-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--card-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; margin-bottom: 10px; }
     .format-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .format-tabs button { font-size: 0.78rem; padding: 5px 9px; }
-    .reader-frame { width: 100%; height: 68vh; min-height: 400px; border: 1px solid var(--border); border-radius: 10px; background: #0b0d11; }
+    .format-tabs button, .format-tabs a.btn-link { font-size: 0.78rem; padding: 5px 9px; }
+    .borrow-notice {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a; border-radius: 9px; padding: 8px 10px; font-size: 0.78rem; margin-bottom: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .reader-frame { width: 100%; height: 66vh; min-height: 390px; border: 1px solid var(--border); border-radius: 10px; background: #0b0d11; }
     .reader-note { margin-top: 8px; font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .comment-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-    .comment-item { background: var(--card-2); padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; }
-    .comment-time { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 4px; }
-    textarea { width: 100%; min-height: 68px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+
+    /* Instagram-Style Comments Sheet */
+    .modal-backdrop.ig-sheet-open { padding: 16px; }
+    .modal.ig-modal {
+      max-width: 480px; width: 100%; height: 76vh; max-height: 680px;
+      padding: 0; overflow: hidden; display: flex; flex-direction: column;
+      border-radius: 18px; background: #14171f; border: 1px solid #2a3140;
+      animation: igPopIn 0.2s ease-out;
+    }
+    .modal.ig-modal .modal-head { display: none; }
+    #modalBody.ig-body { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .ig-handle-wrap { display: none; justify-content: center; padding: 8px 0 2px; }
+    .ig-handle { width: 38px; height: 4px; border-radius: 999px; background: #3b4455; }
+    .ig-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #14171f; flex-shrink: 0;
+    }
+    .ig-header-info { min-width: 0; }
+    .ig-header-title { font-size: 0.96rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .ig-count-pill { font-size: 0.74rem; color: var(--muted); font-weight: 600; background: var(--card-2); padding: 1px 7px; border-radius: 999px; }
+    .ig-book-sub { font-size: 0.76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; margin-top: 2px; }
+    .ig-close-btn {
+      width: 32px; height: 32px; border-radius: 999px; padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1rem; border: 1px solid var(--border); background: var(--card-2); color: var(--text); flex-shrink: 0;
+    }
+    .ig-comments-scroll {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      scroll-behavior: smooth;
+    }
+    .ig-comments-scroll::-webkit-scrollbar { width: 5px; }
+    .ig-comments-scroll::-webkit-scrollbar-thumb { background: #2d3646; border-radius: 999px; }
+    .ig-row { display: flex; gap: 10px; align-items: flex-start; }
+    .ig-avatar {
+      width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.76rem; font-weight: 700; color: #fff;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    }
+    .ig-row-content { flex: 1; min-width: 0; }
+    .ig-row-meta { display: flex; align-items: baseline; gap: 7px; margin-bottom: 2px; }
+    .ig-author { font-size: 0.8rem; font-weight: 700; color: #e2e8f0; }
+    .ig-time { font-size: 0.72rem; color: var(--muted); }
+    .ig-text { font-size: 0.88rem; color: #f1f5f9; word-break: break-word; line-height: 1.4; }
+    .ig-empty { text-align: center; color: var(--muted); padding: 42px 16px; font-size: 0.88rem; }
+    .ig-empty strong { display: block; color: var(--text); font-size: 0.96rem; margin-bottom: 4px; }
+    .ig-error-banner {
+      display: none; background: rgba(239, 68, 68, 0.14); color: #fca5a5;
+      border-top: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 14px; font-size: 0.78rem; text-align: center;
+    }
+    .ig-input-bar {
+      border-top: 1px solid var(--border); padding: 10px 12px 12px;
+      background: #11141b; flex-shrink: 0;
+    }
+    .ig-input-wrap {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card-2); border: 1px solid #323a4a;
+      border-radius: 999px; padding: 5px 6px 5px 14px;
+    }
+    .ig-input-wrap:focus-within { border-color: var(--accent); }
+    .ig-input-wrap input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text); font-size: 0.88rem; min-width: 0;
+    }
+    .ig-input-wrap input::placeholder { color: var(--muted); }
+    .ig-send-btn {
+      background: var(--accent); color: #06131c; border: none; font-weight: 700;
+      border-radius: 999px; padding: 7px 14px; font-size: 0.8rem; flex-shrink: 0;
+    }
+    .ig-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ig-input-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 8px 0; font-size: 0.72rem; color: var(--muted);
+    }
+    .ig-char-count.warn { color: #fbbf24; }
+    .ig-char-count.limit { color: #f87171; font-weight: 700; }
+
+    @keyframes igPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    @keyframes igSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+    @media (max-width: 719px) {
+      .modal-backdrop.ig-sheet-open { align-items: flex-end; padding: 0; }
+      .modal.ig-modal {
+        max-width: 100%; height: 80vh; max-height: 85vh;
+        border-radius: 20px 20px 0 0; border-bottom: none;
+        animation: igSlideUp 0.22s ease-out;
+      }
+      .ig-handle-wrap { display: flex; }
+      .ig-book-sub { max-width: 240px; }
+    }
   </style>
 </head>
 <body>
@@ -86,7 +181,7 @@
     <div class="top-bar">
       <div class="brand">OpenBook Feed</div>
       <div class="search-box">
-        <input id="searchInput" type="text" placeholder="Search books, topics, or authors..." aria-label="Search books, topics, or authors" />
+        <input id="searchInput" type="text" placeholder="Search open-access books &amp; authors..." aria-label="Search open-access books and authors" />
         <button id="searchBtn" type="button">Search</button>
       </div>
       <div>
@@ -113,7 +208,7 @@
   </main>
 
   <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
+    <div class="modal" id="modalBox">
       <div class="modal-head">
         <h3 id="modalTitle">Reader &amp; Notes</h3>
         <button id="closeModal" type="button">Close</button>
@@ -134,7 +229,15 @@
 
     const DOWNLOAD_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     const BATCH_LIMIT = 24;
-    const CACHE_PREFIX = "ob_feed_cache_v2_";
+    const MAX_COMMENT_CHARS = 250;
+    const CACHE_PREFIX = "ob_feed_cache_v3_";
+    const AVATAR_GRADIENTS = [
+      "linear-gradient(135deg, #0ea5e9, #6366f1)",
+      "linear-gradient(135deg, #ec4899, #f97316)",
+      "linear-gradient(135deg, #10b981, #06b6d4)",
+      "linear-gradient(135deg, #8b5cf6, #ec4899)",
+      "linear-gradient(135deg, #f59e0b, #ef4444)"
+    ];
 
     const state = {
       view: "feed", category: "all", query: "", offset: 0, totalFound: null,
@@ -149,11 +252,20 @@
     const loadMoreBtn = document.getElementById("loadMoreBtn");
     const libCountEl = document.getElementById("libCount");
     const backdrop = document.getElementById("modalBackdrop");
+    const modalBox = document.getElementById("modalBox");
     const modalTitle = document.getElementById("modalTitle");
     const modalBody = document.getElementById("modalBody");
     const searchInput = document.getElementById("searchInput");
 
     function updateLibCount() { libCountEl.textContent = Object.keys(state.library).length; }
+
+    function closeAnyModal() {
+      modalBody.innerHTML = "";
+      modalBody.classList.remove("ig-body");
+      modalBox.classList.remove("ig-modal");
+      backdrop.classList.remove("open", "ig-sheet-open");
+      document.body.style.overflow = "";
+    }
 
     function showSkeletons(count = 8) {
       grid.innerHTML = "";
@@ -179,8 +291,8 @@
       const lower = String(iaId || "").toLowerCase();
       let score = 50;
       if (!lower) return 0;
-      if (/corrupt|damaged|incomplete|sample|preview/.test(lower)) score -= 40;
-      if (/gutenberg|wellcome|biodiversity|nlm|pubmed|archive/.test(lower)) score += 15;
+      if (/corrupt|damaged|incomplete|sample|preview|restricted|lending/.test(lower)) score -= 45;
+      if (/gutenberg|wellcome|biodiversity|nlm|pubmed|pubdomain|archive/.test(lower)) score += 20;
       if (lower.length >= 6 && lower.length <= 45) score += 10;
       return score;
     }
@@ -195,6 +307,7 @@
       return {
         iaIds: uniqueIa,
         iaId: bestIaId,
+        isPublicAccess: doc.ebook_access === "public" || Boolean(doc.public_scan_b),
         qualityLabel: bestIaId ? (uniqueIa.length > 1 ? "Best Copy (" + uniqueIa.length + " editions)" : "Best Copy") : "Metadata Only"
       };
     }
@@ -217,7 +330,8 @@
 
     function popularityScore(book) {
       const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0 };
-      return (m.reads * 3) + (m.likes * 4) - (m.dislikes * 2);
+      const openBonus = book.isPublicAccess ? 2 : 0;
+      return (m.reads * 3) + (m.likes * 4) - (m.dislikes * 2) + openBonus;
     }
 
     function sortBooksByPopularity(list) {
@@ -277,7 +391,11 @@
     }
 
     async function inspectItemFormats(iaId) {
+      const detailsUrl = "https://archive.org/details/" + encodeURIComponent(iaId);
       const fallback = {
+        iaId,
+        detailsUrl,
+        isBorrowRestricted: false,
         bestDownloadUrl: "https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(iaId) + ".pdf",
         bestFormatLabel: "PDF",
         formats: [{ key: "flipbook", label: "Interactive Book Reader", url: "https://archive.org/embed/" + encodeURIComponent(iaId) }]
@@ -286,12 +404,17 @@
         const res = await fetch("https://archive.org/metadata/" + encodeURIComponent(iaId));
         const meta = await res.json();
         const files = Array.isArray(meta.files) ? meta.files : [];
+        const md = meta.metadata || {};
+        const colStr = Array.isArray(md.collection) ? md.collection.join(" ").toLowerCase() : String(md.collection || "").toLowerCase();
+        const accessRestricted = Boolean(md["access-restricted-item"] === "true" || md["access-restricted-item"] === true || /inlibrary|printdisabled|lending/.test(colStr));
+
         const scoredFiles = files
           .filter(f => f && f.name && !f.name.endsWith("_text.pdf") && !/\.xml$|\.sqlite$|\.torrent$|\.jpg$|\.png$/i.test(f.name))
           .map(f => {
             const name = String(f.name);
             const lower = name.toLowerCase();
             const size = Number(f.size || 0);
+            const isPrivate = f.private === "true" || f.private === true;
             let ext = "OTHER", score = 0;
             if (lower.endsWith(".pdf")) { ext = "PDF"; score += 70; }
             else if (lower.endsWith(".epub")) { ext = "EPUB"; score += 65; }
@@ -300,32 +423,55 @@
             if (f.source === "original") score += 25;
             if (size >= 30000) score += 15;
             if (size > 0 && size < 8000) score -= 35;
-            return { name, ext, score, url: "https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(name) };
+            if (isPrivate) score -= 100;
+            return { name, ext, score, isPrivate, url: "https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(name) };
           })
-          .filter(item => item.score > 20)
+          .filter(item => item.score > 20 && !item.isPrivate)
           .sort((a, b) => b.score - a.score);
 
-        const bestFile = scoredFiles[0];
+        const bestFile = scoredFiles[0] || null;
         const pdfFile = scoredFiles.find(f => f.ext === "PDF");
         const htmlOrTxtFile = scoredFiles.find(f => f.ext === "HTML" || f.ext === "TXT");
+        const isBorrowRestricted = accessRestricted && !bestFile;
+
         const formats = [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(iaId) }];
         if (pdfFile) formats.push({ key: "pdf", label: "Clean PDF View", url: pdfFile.url });
         if (htmlOrTxtFile) formats.push({ key: "text", label: htmlOrTxtFile.ext + " Text View", url: htmlOrTxtFile.url });
 
         return {
-          bestDownloadUrl: bestFile ? bestFile.url : fallback.bestDownloadUrl,
+          iaId,
+          detailsUrl,
+          isBorrowRestricted,
+          bestDownloadUrl: bestFile ? bestFile.url : null,
           bestFormatLabel: bestFile ? bestFile.ext : "PDF",
           formats
         };
       } catch (_) { return fallback; }
     }
 
+    async function findBestOpenEdition(book, preferredIaId = null) {
+      if (preferredIaId) return inspectItemFormats(preferredIaId);
+      const candidates = Array.isArray(book.iaIds) && book.iaIds.length ? book.iaIds.slice(0, 4) : (book.iaId ? [book.iaId] : []);
+      if (!candidates.length) return null;
+
+      let firstInfo = null;
+      for (const candidateId of candidates) {
+        const info = await inspectItemFormats(candidateId);
+        if (!firstInfo) firstInfo = info;
+        if (!info.isBorrowRestricted) return info;
+      }
+      return firstInfo;
+    }
+
     function buildSearchUrl() {
-      const fields = "key,title,author_name,cover_i,ia,subject,first_publish_year";
+      const fields = "key,title,author_name,cover_i,ia,subject,first_publish_year,ebook_access,public_scan_b";
       const base = "https://openlibrary.org/search.json?limit=" + BATCH_LIMIT + "&offset=" + state.offset + "&fields=" + fields;
-      if (state.query.trim()) return base + "&q=" + encodeURIComponent(state.query.trim());
+      if (state.query.trim()) {
+        return base + "&q=" + encodeURIComponent(state.query.trim() + " ebook_access:public");
+      }
       const catSubjects = { all: "classic", medical: "medicine", science: "science", history: "history", literature: "literature" };
-      return base + "&subject=" + encodeURIComponent(catSubjects[state.category] || "classic");
+      const subj = catSubjects[state.category] || "classic";
+      return base + "&q=" + encodeURIComponent("subject:" + subj + " ebook_access:public");
     }
 
     function getCacheKey() {
@@ -359,7 +505,7 @@
               state.totalFound = cached.totalFound || null;
               grid.innerHTML = "";
               renderBooks(sortedCached, true);
-              statusEl.textContent = "Showing " + state.books.length + " books";
+              statusEl.textContent = "Showing " + state.books.length + " open-access books";
               loadMoreBtn.style.display = "inline-block";
               showedFromCache = true;
             }
@@ -368,7 +514,7 @@
 
         if (!showedFromCache) {
           showSkeletons(8);
-          statusEl.textContent = "Loading books...";
+          statusEl.textContent = "Loading open-access books...";
         }
       } else {
         statusEl.textContent = "Loading more books...";
@@ -380,7 +526,7 @@
         if (typeof data.numFound === "number") state.totalFound = data.numFound;
 
         const docs = Array.isArray(data.docs) ? data.docs : [];
-        const freshList = docs.map((d, i) => normalizeDoc(d, i));
+        const freshList = docs.map((d, i) => normalizeDoc(d, i)).filter(b => b.iaId);
 
         if (reset) {
           state.seenIds.clear();
@@ -420,9 +566,9 @@
 
         state.hasMore = docs.length > 0 && (state.totalFound === null || state.offset < state.totalFound);
         if (state.books.length === 0) {
-          statusEl.textContent = "No books found. Try another search term.";
+          statusEl.textContent = "No full-access books found for this query. Try another search term.";
         } else if (state.hasMore) {
-          statusEl.textContent = "Showing " + state.books.length + " books";
+          statusEl.textContent = "Showing " + state.books.length + " open-access books";
           loadMoreBtn.style.display = "inline-block";
         } else {
           statusEl.textContent = "All " + state.books.length + " results shown.";
@@ -459,35 +605,56 @@
 
     async function openInAppReader(book, selectedIaId = null) {
       recordReadOnDemand(book);
-      const activeIaId = selectedIaId || book.iaId;
+      modalBody.classList.remove("ig-body");
+      modalBox.classList.remove("ig-modal");
+      backdrop.classList.remove("ig-sheet-open");
+
       modalTitle.textContent = book.title;
-      if (!activeIaId) {
+      if (!book.iaId && !selectedIaId) {
         modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;">No readable digital stream is available for this record yet.</p><p style="margin-top:8px;font-size:0.85rem;">' + escapeHtml(book.summary) + '</p>';
         backdrop.classList.add("open");
         return;
       }
-      modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;padding:16px 0;">Preparing best readable format...</p>';
+      modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;padding:16px 0;">Finding unrestricted full-text copy...</p>';
       backdrop.classList.add("open");
-      const info = await inspectItemFormats(activeIaId);
-      let currentFormat = info.formats[0];
+
+      const info = await findBestOpenEdition(book, selectedIaId);
+      const activeIaId = info.iaId;
+      let currentFormat = info.formats.find(f => f.key === "pdf") && info.isBorrowRestricted
+        ? info.formats.find(f => f.key === "pdf")
+        : info.formats[0];
+
       const editionSelectHtml = book.iaIds && book.iaIds.length > 1
         ? '<label style="font-size:0.78rem;color:#94a3b8;display:inline-flex;align-items:center;gap:6px;">Copy:<select id="editionSelect">' +
           book.iaIds.map((id, idx) => '<option value="' + escapeHtml(id) + '"' + (id === activeIaId ? ' selected' : '') + '>Edition ' + (idx + 1) + (idx === 0 ? ' (Best)' : '') + '</option>').join("") +
           '</select></label>'
         : "";
 
+      const downloadBtnHtml = info.bestDownloadUrl
+        ? '<button type="button" id="readerDownloadBtn" class="btn-read">Download (' + escapeHtml(info.bestFormatLabel) + ')</button>'
+        : '<a class="btn-link btn-read" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Open on Archive.org</a>';
+
+      const borrowBannerHtml = info.isBorrowRestricted
+        ? '<div class="borrow-notice">' +
+            '<span>This edition uses Internet Archive Lending (some pages may show Limited Preview). Switch edition or open on Archive.org for free borrowing.</span>' +
+            '<a class="btn-link" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Borrow / Read Full on Archive</a>' +
+          '</div>'
+        : "";
+
       modalBody.innerHTML =
+        borrowBannerHtml +
         '<div class="reader-toolbar">' +
           '<div class="format-tabs" id="formatTabs">' +
-            info.formats.map((f, i) => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (i === 0 ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
+            info.formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (f.key === currentFormat.key ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
+            '<a class="btn-link" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Archive Page ↗</a>' +
           '</div>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             editionSelectHtml +
-            '<button type="button" id="readerDownloadBtn" class="btn-read">Download Best (' + escapeHtml(info.bestFormatLabel) + ')</button>' +
+            downloadBtnHtml +
           '</div>' +
         '</div>' +
         '<iframe id="readerFrame" class="reader-frame" src="' + currentFormat.url + '" allowfullscreen title="' + escapeHtml(book.title) + '"></iframe>' +
-        '<div class="reader-note"><span>If current view looks unclear, switch format or copy above.</span><span>' + escapeHtml(book.author) + '</span></div>';
+        '<div class="reader-note"><span>Tip: Try "Clean PDF View" or another Edition above if embedded reader shows preview limits.</span><span>' + escapeHtml(book.author) + '</span></div>';
 
       const frameEl = document.getElementById("readerFrame");
       document.querySelectorAll("#formatTabs button").forEach(btn => {
@@ -500,7 +667,8 @@
       });
       const editionSelect = document.getElementById("editionSelect");
       if (editionSelect) editionSelect.onchange = () => openInAppReader(book, editionSelect.value);
-      document.getElementById("readerDownloadBtn").onclick = () => triggerFileDownload(info.bestDownloadUrl);
+      const dlBtn = document.getElementById("readerDownloadBtn");
+      if (dlBtn) dlBtn.onclick = () => triggerFileDownload(info.bestDownloadUrl);
     }
 
     function triggerFileDownload(url) {
@@ -513,9 +681,12 @@
       if (!book.iaId) { alert("Direct file download is not available for this book."); return; }
       const originalHtml = btnEl.innerHTML;
       btnEl.disabled = true; btnEl.innerHTML = "...";
-      const info = await inspectItemFormats(book.iaId);
+      const info = await findBestOpenEdition(book, null);
       btnEl.disabled = false; btnEl.innerHTML = originalHtml;
-      if (!info.bestDownloadUrl) { alert("No valid downloadable file found for this book."); return; }
+      if (!info || !info.bestDownloadUrl) {
+        window.open("https://archive.org/details/" + encodeURIComponent(book.iaId), "_blank", "noopener");
+        return;
+      }
       triggerFileDownload(info.bestDownloadUrl);
     }
 
@@ -565,54 +736,148 @@
       } catch (_) {}
     }
 
-    function renderCommentModalContent(book, list, loading = false) {
-      modalTitle.textContent = "Notes — " + book.title;
-      const listHtml = loading
-        ? '<div class="comment-item">Loading shared notes...</div>'
-        : list.length
-          ? list.map(c => '<div class="comment-item">' + escapeHtml(c.comment_text) + '<span class="comment-time">' + escapeHtml(c.created_at || "") + '</span></div>').join("")
-          : '<div class="comment-item">No notes yet. Be the first to add one!</div>';
+    function formatRelativeTime(ts) {
+      if (!ts) return "Just now";
+      const iso = String(ts).includes("T") ? ts : String(ts).replace(" ", "T") + "Z";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(ts);
+      const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+      if (diffSec < 60) return "Just now";
+      if (diffSec < 3600) return Math.floor(diffSec / 60) + "m";
+      if (diffSec < 86400) return Math.floor(diffSec / 3600) + "h";
+      if (diffSec < 604800) return Math.floor(diffSec / 86400) + "d";
+      return d.toLocaleDateString();
+    }
+
+    function buildCommentListHtml(list, loading) {
+      if (loading) {
+        return '<div class="ig-empty">Loading comments...</div>';
+      }
+      if (!list.length) {
+        return '<div class="ig-empty"><strong>No comments yet</strong>Start the conversation about this book.</div>';
+      }
+      return list.map(c => {
+        const idNum = Number(c.id || 1);
+        const grad = AVATAR_GRADIENTS[idNum % AVATAR_GRADIENTS.length];
+        const tag = "R" + (idNum % 99 || 1);
+        return (
+          '<div class="ig-row">' +
+            '<div class="ig-avatar" style="background:' + grad + ';">' + escapeHtml(tag) + '</div>' +
+            '<div class="ig-row-content">' +
+              '<div class="ig-row-meta">' +
+                '<span class="ig-author">Reader #' + idNum + '</span>' +
+                '<span class="ig-time">' + escapeHtml(formatRelativeTime(c.created_at)) + '</span>' +
+              '</div>' +
+              '<div class="ig-text">' + escapeHtml(c.comment_text) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderInstagramCommentSheet(book, list, loading = false, errorMsg = "") {
+      modalBox.classList.add("ig-modal");
+      modalBody.classList.add("ig-body");
+      backdrop.classList.add("open", "ig-sheet-open");
+      document.body.style.overflow = "hidden";
 
       modalBody.innerHTML =
-        '<p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px;">' + escapeHtml(book.summary) + '</p>' +
-        '<textarea id="commentInput" placeholder="Write a public note, review, or comment about this book..."></textarea>' +
-        '<button id="postCommentBtn" class="btn-read" type="button">Post Note</button>' +
-        '<div class="comment-list" id="commentList">' + listHtml + '</div>';
+        '<div class="ig-handle-wrap"><div class="ig-handle"></div></div>' +
+        '<div class="ig-header">' +
+          '<div class="ig-header-info">' +
+            '<div class="ig-header-title">Comments <span class="ig-count-pill" id="igCountPill">' + list.length + '</span></div>' +
+            '<div class="ig-book-sub">' + escapeHtml(book.title) + '</div>' +
+          '</div>' +
+          '<button type="button" class="ig-close-btn" id="igCloseBtn" aria-label="Close">✕</button>' +
+        '</div>' +
+        '<div class="ig-comments-scroll" id="igCommentsScroll">' +
+          buildCommentListHtml(list, loading) +
+        '</div>' +
+        '<div class="ig-error-banner" id="igErrorBanner"></div>' +
+        '<div class="ig-input-bar">' +
+          '<div class="ig-input-wrap">' +
+            '<input type="text" id="igCommentInput" maxlength="' + MAX_COMMENT_CHARS + '" placeholder="Add a comment..." autocomplete="off" />' +
+            '<button type="button" id="igSendBtn" class="ig-send-btn" disabled>Post</button>' +
+          '</div>' +
+          '<div class="ig-input-foot">' +
+            '<span>Public note for all readers</span>' +
+            '<span class="ig-char-count" id="igCharCount">0 / ' + MAX_COMMENT_CHARS + '</span>' +
+          '</div>' +
+        '</div>';
 
-      const postBtn = document.getElementById("postCommentBtn");
-      if (postBtn) {
-        postBtn.onclick = async () => {
-          const inputEl = document.getElementById("commentInput");
-          const val = inputEl.value.trim();
-          if (!val) return;
-          postBtn.disabled = true;
-          postBtn.textContent = "Posting...";
-          try {
-            const res = await fetch("/api/comments", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ canonicalId: book.id, comment: val })
-            });
-            const data = res.ok ? await res.json() : null;
-            const updated = (data && Array.isArray(data.comments)) ? data.comments : [{ comment_text: val, created_at: "Just now" }, ...list];
-            state.comments[book.id] = updated;
-            const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
-            m.commentsCount = updated.length;
-            state.metrics[book.id] = m;
-            renderCommentModalContent(book, updated, false);
-            updateSingleCardDom(book);
-          } catch (_) {
-            postBtn.disabled = false;
-            postBtn.textContent = "Post Note";
-          }
-        };
+      const closeBtn = document.getElementById("igCloseBtn");
+      const inputEl = document.getElementById("igCommentInput");
+      const sendBtn = document.getElementById("igSendBtn");
+      const charCountEl = document.getElementById("igCharCount");
+      const errorBanner = document.getElementById("igErrorBanner");
+      const scrollBox = document.getElementById("igCommentsScroll");
+      const countPill = document.getElementById("igCountPill");
+
+      if (errorMsg) {
+        errorBanner.textContent = errorMsg;
+        errorBanner.style.display = "block";
       }
+
+      closeBtn.onclick = closeAnyModal;
+
+      function syncInputState() {
+        const len = inputEl.value.length;
+        charCountEl.textContent = len + " / " + MAX_COMMENT_CHARS;
+        charCountEl.classList.toggle("warn", len >= 200 && len < MAX_COMMENT_CHARS);
+        charCountEl.classList.toggle("limit", len >= MAX_COMMENT_CHARS);
+        sendBtn.disabled = inputEl.value.trim().length === 0;
+      }
+
+      inputEl.addEventListener("input", syncInputState);
+      inputEl.addEventListener("keydown", e => {
+        if (e.key === "Enter" && !sendBtn.disabled) {
+          e.preventDefault();
+          sendBtn.click();
+        }
+      });
+
+      sendBtn.onclick = async () => {
+        const val = inputEl.value.trim().slice(0, MAX_COMMENT_CHARS);
+        if (!val) return;
+        sendBtn.disabled = true;
+        sendBtn.textContent = "...";
+        errorBanner.style.display = "none";
+
+        try {
+          const res = await fetch("/api/comments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ canonicalId: book.id, comment: val })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
+            throw new Error((data && data.error) || "Server error");
+          }
+
+          state.comments[book.id] = data.comments;
+          const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
+          m.commentsCount = data.comments.length;
+          state.metrics[book.id] = m;
+
+          inputEl.value = "";
+          syncInputState();
+          sendBtn.textContent = "Post";
+          countPill.textContent = data.comments.length;
+          scrollBox.innerHTML = buildCommentListHtml(data.comments, false);
+          scrollBox.scrollTop = 0;
+          updateSingleCardDom(book);
+        } catch (_) {
+          sendBtn.textContent = "Post";
+          syncInputState();
+          errorBanner.textContent = "Comment save nahi hua — ensure karein ki naya worker.js deploy ho chuka hai.";
+          errorBanner.style.display = "block";
+        }
+      };
     }
 
     async function openComments(book) {
       const existing = state.comments[book.id] || [];
-      renderCommentModalContent(book, existing, existing.length === 0);
-      backdrop.classList.add("open");
+      renderInstagramCommentSheet(book, existing, existing.length === 0);
 
       try {
         const res = await fetch("/api/comments", {
@@ -620,19 +885,31 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ canonicalId: book.id })
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && Array.isArray(data.comments)) {
-            state.comments[book.id] = data.comments;
-            const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
-            m.commentsCount = data.comments.length;
-            state.metrics[book.id] = m;
-            renderCommentModalContent(book, data.comments, false);
-            updateSingleCardDom(book);
-          }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
+          throw new Error("Load failed");
         }
+
+        state.comments[book.id] = data.comments;
+        const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
+        m.commentsCount = data.comments.length;
+        state.metrics[book.id] = m;
+
+        const scrollBox = document.getElementById("igCommentsScroll");
+        const countPill = document.getElementById("igCountPill");
+        if (scrollBox && countPill) {
+          scrollBox.innerHTML = buildCommentListHtml(data.comments, false);
+          countPill.textContent = data.comments.length;
+        }
+        updateSingleCardDom(book);
       } catch (_) {
-        renderCommentModalContent(book, existing, false);
+        const scrollBox = document.getElementById("igCommentsScroll");
+        const errorBanner = document.getElementById("igErrorBanner");
+        if (scrollBox) scrollBox.innerHTML = buildCommentListHtml(existing, false);
+        if (errorBanner) {
+          errorBanner.textContent = "Comments load nahi ho sake — GitHub par naya worker.js upload karke deploy check karein.";
+          errorBanner.style.display = "block";
+        }
       }
     }
 
@@ -726,7 +1003,8 @@
       else { grid.innerHTML = ""; renderBooks(state.books, true); }
     }
 
-    document.getElementById("closeModal").onclick = () => { modalBody.innerHTML = ""; backdrop.classList.remove("open"); };
+    document.getElementById("closeModal").onclick = closeAnyModal;
+    backdrop.addEventListener("click", e => { if (e.target === backdrop) closeAnyModal(); });
     loadMoreBtn.onclick = () => fetchBatch(false);
 
     document.getElementById("searchBtn").onclick = () => {
@@ -757,7 +1035,7 @@
       document.getElementById("tabFeed").classList.add("active");
       document.getElementById("tabLibrary").classList.remove("active");
       rerenderAll();
-      statusEl.textContent = state.hasMore ? "Showing " + state.books.length + " books" : "All " + state.books.length + " results shown.";
+      statusEl.textContent = state.hasMore ? "Showing " + state.books.length + " open-access books" : "All " + state.books.length + " results shown.";
       loadMoreBtn.style.display = state.hasMore ? "inline-block" : "none";
     };
 
