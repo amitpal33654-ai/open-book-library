@@ -1,3 +1,14 @@
+const MAX_COMMENT_CHARS = 250;
+let commentsTableReady = false;
+
+async function ensureCommentsTable(env) {
+  if (commentsTableReady) return;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS book_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, book_hash TEXT NOT NULL, comment_text TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+  ).run();
+  commentsTableReady = true;
+}
+
 async function makeBookHash(canonicalId) {
   const clean = String(canonicalId || "").trim().toLowerCase();
   const data = new TextEncoder().encode(clean);
@@ -29,7 +40,7 @@ export default {
       const cached = await cache.match(cacheKey);
       if (cached) return cached;
 
-      const upstream = await fetch(`https://covers.openlibrary.org/b/id/${coverId}-M.jpg?default=false`, {
+      const upstream = await fetch("https://covers.openlibrary.org/b/id/" + coverId + "-M.jpg?default=false", {
         redirect: "follow",
         cf: { cacheEverything: true, cacheTtl: 604800 }
       });
@@ -46,7 +57,7 @@ export default {
       return response;
     }
 
-    // 1. Fetch existing metrics for visible books (does NOT create new hashes)
+    // 1. Fetch existing metrics & comment counts
     if (url.pathname === "/api/metrics" && request.method === "POST") {
       try {
         const { ids = [] } = await request.json();
@@ -62,10 +73,20 @@ export default {
         }
 
         const placeholders = hashes.map(() => "?").join(",");
-        const stmt = env.DB.prepare(
-          `SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash IN (${placeholders})`
-        ).bind(...hashes);
-        const { results } = await stmt.all();
+        const { results } = await env.DB.prepare(
+          "SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash IN (" + placeholders + ")"
+        ).bind(...hashes).all();
+
+        const commentCounts = {};
+        try {
+          await ensureCommentsTable(env);
+          const cRes = await env.DB.prepare(
+            "SELECT book_hash, COUNT(*) as cnt FROM book_comments WHERE book_hash IN (" + placeholders + ") GROUP BY book_hash"
+          ).bind(...hashes).all();
+          for (const row of cRes.results || []) {
+            commentCounts[row.book_hash] = Number(row.cnt || 0);
+          }
+        } catch (_) {}
 
         const byHash = {};
         for (const row of results || []) {
@@ -79,7 +100,15 @@ export default {
         const metrics = {};
         for (const id of uniqueIds) {
           const h = idToHash[id];
-          if (byHash[h]) metrics[id] = { hash: h, ...byHash[h] };
+          if (byHash[h] || commentCounts[h]) {
+            metrics[id] = {
+              hash: h,
+              likes: byHash[h] ? byHash[h].likes : 0,
+              dislikes: byHash[h] ? byHash[h].dislikes : 0,
+              reads: byHash[h] ? byHash[h].reads : 0,
+              commentsCount: commentCounts[h] || 0
+            };
+          }
         }
         return jsonResponse({ metrics });
       } catch (_) {
@@ -87,7 +116,7 @@ export default {
       }
     }
 
-    // 2. Like / Dislike: generates hash ON-DEMAND and upserts once per book
+    // 2. Like / Dislike
     if (url.pathname === "/api/react" && request.method === "POST") {
       try {
         const { canonicalId, action, prevVote } = await request.json();
@@ -102,17 +131,12 @@ export default {
         if (action === "like") likeDelta += 1;
         if (action === "dislike") dislikeDelta += 1;
 
-        await env.DB.prepare(`
-          INSERT INTO book_metrics (book_hash, likes, dislikes, reads, updated_at)
-          VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP)
-          ON CONFLICT(book_hash) DO UPDATE SET
-            likes = MAX(0, book_metrics.likes + ?),
-            dislikes = MAX(0, book_metrics.dislikes + ?),
-            updated_at = CURRENT_TIMESTAMP
-        `).bind(bookHash, Math.max(0, likeDelta), Math.max(0, dislikeDelta), likeDelta, dislikeDelta).run();
+        await env.DB.prepare(
+          "INSERT INTO book_metrics (book_hash, likes, dislikes, reads, updated_at) VALUES (?, ?, ?, 0, CURRENT_TIMESTAMP) ON CONFLICT(book_hash) DO UPDATE SET likes = MAX(0, book_metrics.likes + ?), dislikes = MAX(0, book_metrics.dislikes + ?), updated_at = CURRENT_TIMESTAMP"
+        ).bind(bookHash, Math.max(0, likeDelta), Math.max(0, dislikeDelta), likeDelta, dislikeDelta).run();
 
         const row = await env.DB.prepare(
-          `SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash = ?`
+          "SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash = ?"
         ).bind(bookHash).first();
 
         return jsonResponse({ ok: true, metric: row });
@@ -121,28 +145,52 @@ export default {
       }
     }
 
-    // 3. Read tracking: generates hash ON-DEMAND when user opens reader
+    // 3. Read tracking
     if (url.pathname === "/api/read" && request.method === "POST") {
       try {
         const { canonicalId } = await request.json();
         if (!canonicalId) return jsonResponse({ error: "Missing book id" }, 400);
 
         const bookHash = await makeBookHash(canonicalId);
-        await env.DB.prepare(`
-          INSERT INTO book_metrics (book_hash, likes, dislikes, reads, updated_at)
-          VALUES (?, 0, 0, 1, CURRENT_TIMESTAMP)
-          ON CONFLICT(book_hash) DO UPDATE SET
-            reads = book_metrics.reads + 1,
-            updated_at = CURRENT_TIMESTAMP
-        `).bind(bookHash).run();
+        await env.DB.prepare(
+          "INSERT INTO book_metrics (book_hash, likes, dislikes, reads, updated_at) VALUES (?, 0, 0, 1, CURRENT_TIMESTAMP) ON CONFLICT(book_hash) DO UPDATE SET reads = book_metrics.reads + 1, updated_at = CURRENT_TIMESTAMP"
+        ).bind(bookHash).run();
 
         const row = await env.DB.prepare(
-          `SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash = ?`
+          "SELECT book_hash, likes, dislikes, reads FROM book_metrics WHERE book_hash = ?"
         ).bind(bookHash).first();
 
         return jsonResponse({ ok: true, metric: row });
       } catch (_) {
         return jsonResponse({ error: "Database error" }, 500);
+      }
+    }
+
+    // 4. Shared Comments (Auto-create table + 250 char limit)
+    if (url.pathname === "/api/comments" && request.method === "POST") {
+      try {
+        await ensureCommentsTable(env);
+        const { canonicalId, comment } = await request.json();
+        if (!canonicalId) return jsonResponse({ ok: false, error: "Missing book id" }, 400);
+
+        const bookHash = await makeBookHash(canonicalId);
+        const cleanComment = typeof comment === "string"
+          ? comment.replace(/\s+/g, " ").trim().slice(0, MAX_COMMENT_CHARS)
+          : "";
+
+        if (cleanComment) {
+          await env.DB.prepare(
+            "INSERT INTO book_comments (book_hash, comment_text) VALUES (?, ?)"
+          ).bind(bookHash, cleanComment).run();
+        }
+
+        const { results } = await env.DB.prepare(
+          "SELECT id, comment_text, created_at FROM book_comments WHERE book_hash = ? ORDER BY id DESC LIMIT 100"
+        ).bind(bookHash).all();
+
+        return jsonResponse({ ok: true, comments: results || [] });
+      } catch (err) {
+        return jsonResponse({ ok: false, error: "Database error while loading/saving comments" }, 500);
       }
     }
 
