@@ -55,6 +55,7 @@
     .card-body { padding: 10px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
     .book-title { font-size: 0.88rem; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .book-meta { font-size: 0.74rem; color: var(--muted); }
+    .resume-chip { font-size: 0.69rem; color: #86efac; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.32); padding: 2px 7px; border-radius: 6px; align-self: flex-start; }
     .actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
     .actions button { font-size: 0.74rem; padding: 5px 8px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
     .btn-read { background: var(--accent) !important; color: #07121a !important; font-weight: 600; border: none !important; }
@@ -72,29 +73,105 @@
     #loadMoreBtn { display: none; padding: 9px 18px; font-weight: 600; border-color: var(--accent); color: var(--accent); }
 
     /* Reader Modal */
-    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 10px; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 10px; }
     .modal-backdrop.open { display: flex; }
+    .modal-backdrop.fs-active { backdrop-filter: none !important; padding: 0 !important; }
     .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 980px; width: 100%; max-height: 94vh; overflow-y: auto; padding: 14px; }
+    .modal.fs-active { max-width: none !important; max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; background: #000 !important; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .modal-head h3 { font-size: 1.02rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Source Bar (Top) with Three-Line Menu Box on Right (Directly Above Download) */
     .source-switcher {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       background: #12161f; border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; margin-bottom: 8px;
     }
-    .source-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .source-tabs button { font-size: 0.78rem; padding: 5px 10px; }
-    .best-tag { font-size: 0.65rem; background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+    .source-tabs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; min-width: 0; }
+    .source-tabs button { font-size: 0.76rem; padding: 5px 9px; }
+    .best-tag { font-size: 0.63rem; background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); padding: 1px 6px; border-radius: 999px; font-weight: 700; }
     button.active .best-tag { background: rgba(8, 16, 24, 0.22); color: #052e16; border-color: rgba(8, 16, 24, 0.35); }
-    .alt-status { font-size: 0.74rem; color: var(--muted); }
-    .reader-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; background: var(--card-2); border: 1px solid var(--border); padding: 8px 10px; border-radius: 10px; margin-bottom: 10px; }
-    .format-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-    .format-tabs button, .format-tabs a.btn-link { font-size: 0.78rem; padding: 5px 9px; }
+
+    /* Three-Line Menu Box & Dropdown */
+    .menu-anchor { position: relative; flex-shrink: 0; align-self: flex-start; }
+    .menu-box-btn {
+      min-width: 40px; height: 34px; padding: 0 10px; border-radius: 8px;
+      background: var(--card-2); border: 1px solid #354054; color: var(--text);
+      font-size: 0.96rem; font-weight: 700;
+    }
+    .menu-box-btn.open, .menu-box-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .reader-dropdown {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0;
+      width: 295px; max-width: calc(100vw - 28px); max-height: 70vh; overflow-y: auto;
+      background: #141822; border: 1px solid #334155; border-radius: 12px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72); padding: 10px; z-index: 40;
+    }
+    .reader-dropdown.open { display: block; }
+    .dd-section { padding: 7px 0; border-bottom: 1px solid #232a38; }
+    .dd-section:first-child { padding-top: 2px; }
+    .dd-section:last-child { border-bottom: none; padding-bottom: 2px; }
+    .dd-label { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; margin-bottom: 6px; display: block; }
+    .dd-list { display: flex; flex-direction: column; gap: 5px; }
+    .dd-list button, .dd-list a.btn-link { width: 100%; justify-content: flex-start; font-size: 0.78rem; padding: 6px 9px; }
+    .dd-select { width: 100%; font-size: 0.78rem; padding: 6px 8px; background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; }
+    .dd-save-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .dd-page-input {
+      width: 92px; padding: 6px 8px; border-radius: 7px; font-size: 0.8rem;
+      border: 1px solid #334155; background: #0f131b; color: var(--text);
+    }
+    .dd-save-btn {
+      width: 100%; background: rgba(34, 197, 94, 0.16) !important;
+      border-color: rgba(34, 197, 94, 0.5) !important; color: #86efac !important;
+      font-weight: 700 !important; padding: 7px 10px !important; font-size: 0.79rem !important;
+    }
+    .dd-save-hint { font-size: 0.71rem; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+    .dd-save-msg { font-size: 0.73rem; color: #86efac; margin-top: 5px; font-weight: 600; display: none; }
+
+    /* Compact Action Row (Active Info + Full Screen + Download in its Place) */
+    .reader-action-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--card-2); border: 1px solid var(--border); padding: 7px 10px; border-radius: 10px; margin-bottom: 10px;
+    }
+    .reader-active-info { font-size: 0.76rem; color: #cbd5e1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .reader-right-controls { display: flex; align-items: center; gap: 7px; margin-left: auto; flex-shrink: 0; }
+    .fs-btn { font-size: 0.78rem; padding: 6px 10px; border-color: #364257; }
     .borrow-notice {
       background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
-      color: #fde68a; border-radius: 9px; padding: 8px 10px; font-size: 0.78rem; margin-bottom: 10px;
+      color: #fde68a; border-radius: 9px; padding: 8px 10px; font-size: 0.77rem; margin-bottom: 10px;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .reader-frame { width: 100%; height: 64vh; min-height: 380px; border: 1px solid var(--border); border-radius: 10px; background: #0b0d11; }
-    .reader-note { margin-top: 8px; font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    /* Reader Stage & True Full-Screen Mode (Laptop + Phone) */
+    .reader-stage { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #0b0d11; }
+    .reader-frame { width: 100%; height: 65vh; min-height: 390px; border: 1px solid var(--border); border-radius: 10px; background: #0b0d11; display: block; }
+    .exit-fs-btn {
+      display: none; position: fixed; top: 12px; right: 12px; z-index: 100001;
+      background: rgba(15, 17, 21, 0.72); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px; padding: 7px 13px; font-size: 0.78rem; font-weight: 700;
+      backdrop-filter: blur(6px); opacity: 0.55; transition: opacity 0.2s ease;
+    }
+    .exit-fs-btn:hover, .exit-fs-btn:active { opacity: 1; border-color: var(--accent); }
+    .reader-stage.is-fullscreen {
+      position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important;
+      z-index: 99999 !important; border-radius: 0 !important; background: #000 !important; margin: 0 !important; padding: 0 !important;
+    }
+    .reader-stage.is-fullscreen .reader-frame {
+      width: 100% !important; height: 100% !important; min-height: 100% !important;
+      border: none !important; border-radius: 0 !important;
+    }
+    .reader-stage.is-fullscreen .exit-fs-btn { display: inline-flex !important; }
+    .reader-note { margin-top: 8px; font-size: 0.76rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    /* Mobile Reader Adjustments */
+    @media (max-width: 719px) {
+      .modal-backdrop { padding: 6px; }
+      .modal { padding: 10px; max-height: 96vh; }
+      .source-switcher { padding: 7px 8px; }
+      .source-tabs button { font-size: 0.72rem; padding: 5px 8px; }
+      .reader-action-row { padding: 6px 8px; }
+      .reader-frame { height: 64vh; min-height: 360px; }
+      .fs-btn { padding: 6px 9px; font-size: 0.74rem; }
+      .reader-right-controls .btn-read { font-size: 0.74rem; padding: 6px 9px; }
+    }
 
     /* Instagram-Style Comments Sheet */
     .modal-backdrop.ig-sheet-open { padding: 16px; }
@@ -121,20 +198,11 @@
       display: inline-flex; align-items: center; justify-content: center;
       font-size: 1rem; border: 1px solid var(--border); background: var(--card-2); color: var(--text); flex-shrink: 0;
     }
-    .ig-comments-scroll {
-      flex: 1; overflow-y: auto; padding: 14px 16px;
-      display: flex; flex-direction: column; gap: 14px;
-      scroll-behavior: smooth;
-    }
+    .ig-comments-scroll { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
     .ig-comments-scroll::-webkit-scrollbar { width: 5px; }
     .ig-comments-scroll::-webkit-scrollbar-thumb { background: #2d3646; border-radius: 999px; }
     .ig-row { display: flex; gap: 10px; align-items: flex-start; }
-    .ig-avatar {
-      width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.76rem; font-weight: 700; color: #fff;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-    }
+    .ig-avatar { width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.76rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); }
     .ig-row-content { flex: 1; min-width: 0; }
     .ig-row-meta { display: flex; align-items: baseline; gap: 7px; margin-bottom: 2px; }
     .ig-author { font-size: 0.8rem; font-weight: 700; color: #e2e8f0; }
@@ -142,48 +210,23 @@
     .ig-text { font-size: 0.88rem; color: #f1f5f9; word-break: break-word; line-height: 1.4; }
     .ig-empty { text-align: center; color: var(--muted); padding: 42px 16px; font-size: 0.88rem; }
     .ig-empty strong { display: block; color: var(--text); font-size: 0.96rem; margin-bottom: 4px; }
-    .ig-error-banner {
-      display: none; background: rgba(239, 68, 68, 0.14); color: #fca5a5;
-      border-top: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 7px 14px; font-size: 0.78rem; text-align: center;
-    }
-    .ig-input-bar {
-      border-top: 1px solid var(--border); padding: 10px 12px 12px;
-      background: #11141b; flex-shrink: 0;
-    }
-    .ig-input-wrap {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--card-2); border: 1px solid #323a4a;
-      border-radius: 999px; padding: 5px 6px 5px 14px;
-    }
+    .ig-error-banner { display: none; background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-top: 1px solid rgba(239, 68, 68, 0.35); padding: 7px 14px; font-size: 0.78rem; text-align: center; }
+    .ig-input-bar { border-top: 1px solid var(--border); padding: 10px 12px 12px; background: #11141b; flex-shrink: 0; }
+    .ig-input-wrap { display: flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid #323a4a; border-radius: 999px; padding: 5px 6px 5px 14px; }
     .ig-input-wrap:focus-within { border-color: var(--accent); }
-    .ig-input-wrap input {
-      flex: 1; background: transparent; border: none; outline: none;
-      color: var(--text); font-size: 0.88rem; min-width: 0;
-    }
+    .ig-input-wrap input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 0.88rem; min-width: 0; }
     .ig-input-wrap input::placeholder { color: var(--muted); }
-    .ig-send-btn {
-      background: var(--accent); color: #06131c; border: none; font-weight: 700;
-      border-radius: 999px; padding: 7px 14px; font-size: 0.8rem; flex-shrink: 0;
-    }
+    .ig-send-btn { background: var(--accent); color: #06131c; border: none; font-weight: 700; border-radius: 999px; padding: 7px 14px; font-size: 0.8rem; flex-shrink: 0; }
     .ig-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .ig-input-foot {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 5px 8px 0; font-size: 0.72rem; color: var(--muted);
-    }
+    .ig-input-foot { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px 0; font-size: 0.72rem; color: var(--muted); }
     .ig-char-count.warn { color: #fbbf24; }
     .ig-char-count.limit { color: #f87171; font-weight: 700; }
 
     @keyframes igPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
     @keyframes igSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-
     @media (max-width: 719px) {
       .modal-backdrop.ig-sheet-open { align-items: flex-end; padding: 0; }
-      .modal.ig-modal {
-        max-width: 100%; height: 80vh; max-height: 85vh;
-        border-radius: 20px 20px 0 0; border-bottom: none;
-        animation: igSlideUp 0.22s ease-out;
-      }
+      .modal.ig-modal { max-width: 100%; height: 80vh; max-height: 85vh; border-radius: 20px 20px 0 0; border-bottom: none; animation: igSlideUp 0.22s ease-out; }
       .ig-handle-wrap { display: flex; }
       .ig-book-sub { max-width: 240px; }
     }
@@ -260,6 +303,7 @@
       books: [], seenMergeKeys: new Map(), metrics: {},
       userVotes: JSON.parse(localStorage.getItem("ob_user_votes") || "{}"),
       library: JSON.parse(localStorage.getItem("ob_library") || "{}"),
+      bookmarks: JSON.parse(localStorage.getItem("ob_bookmarks") || "{}"),
       comments: {},
       activeReaderSessionId: 0
     };
@@ -276,7 +320,71 @@
 
     function updateLibCount() { libCountEl.textContent = Object.keys(state.library).length; }
 
+    function exitReaderFullscreen() {
+      const stage = document.getElementById("readerStage");
+      if (stage) stage.classList.remove("is-fullscreen");
+      backdrop.classList.remove("fs-active");
+      modalBox.classList.remove("fs-active");
+      if (!backdrop.classList.contains("ig-sheet-open")) {
+        document.body.style.overflow = "";
+      }
+      if (document.fullscreenElement) {
+        try { document.exitFullscreen().catch(() => {}); } catch (_) {}
+      }
+    }
+
+    function enterReaderFullscreen() {
+      const stage = document.getElementById("readerStage");
+      if (!stage) return;
+      const dd = document.getElementById("readerDropdown");
+      const menuBtn = document.getElementById("readerMenuBtn");
+      if (dd) dd.classList.remove("open");
+      if (menuBtn) menuBtn.classList.remove("open");
+
+      stage.classList.add("is-fullscreen");
+      backdrop.classList.add("fs-active");
+      modalBox.classList.add("fs-active");
+      document.body.style.overflow = "hidden";
+
+      const reqFs = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (reqFs) {
+        try { Promise.resolve(reqFs.call(stage)).catch(() => {}); } catch (_) {}
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) {
+        const stage = document.getElementById("readerStage");
+        if (stage && stage.classList.contains("is-fullscreen")) {
+          stage.classList.remove("is-fullscreen");
+          backdrop.classList.remove("fs-active");
+          modalBox.classList.remove("fs-active");
+          document.body.style.overflow = "";
+        }
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        const stage = document.getElementById("readerStage");
+        if (stage && stage.classList.contains("is-fullscreen")) {
+          exitReaderFullscreen();
+        }
+      }
+    });
+
+    document.addEventListener("click", e => {
+      const dd = document.getElementById("readerDropdown");
+      const wrap = document.getElementById("readerMenuWrap");
+      const btn = document.getElementById("readerMenuBtn");
+      if (dd && dd.classList.contains("open") && wrap && !wrap.contains(e.target)) {
+        dd.classList.remove("open");
+        if (btn) btn.classList.remove("open");
+      }
+    });
+
     function closeAnyModal() {
+      exitReaderFullscreen();
       state.activeReaderSessionId += 1;
       modalBody.innerHTML = "";
       modalBody.classList.remove("ig-body");
@@ -345,9 +453,7 @@
     }
 
     function makeMergeKey(title, author) {
-      const t = cleanTitleCore(title).slice(0, 48);
-      const a = getAuthorLastName(author);
-      return t + "|" + a;
+      return cleanTitleCore(title).slice(0, 48) + "|" + getAuthorLastName(author);
     }
 
     function titlesCloselyMatch(titleA, titleB) {
@@ -361,8 +467,7 @@
       const bSet = new Set(bWords);
       let hits = 0;
       aWords.forEach(w => { if (bSet.has(w)) hits++; });
-      const ratio = hits / Math.max(aWords.length, bWords.length);
-      return ratio >= 0.72;
+      return (hits / Math.max(aWords.length, bWords.length)) >= 0.72;
     }
 
     function scoreIaIdentifier(iaId) {
@@ -395,7 +500,7 @@
 
     function scoreGutenbergEdition(ed, category) {
       if (!ed) return 0;
-      let s = 72; // Clean digital public-domain text, zero borrow lock
+      let s = 72;
       if (ed.htmlUrl) s += 14;
       if (ed.epubUrl) s += 10;
       if (ed.txtUrl) s += 4;
@@ -438,26 +543,18 @@
         ? "Subjects: " + subjects + " (" + (doc.first_publish_year || "Public Domain") + ")"
         : "Open-access edition (" + (doc.first_publish_year || "Archive") + ").";
 
-      const archiveSource = {
-        olKey: doc.key || null,
-        iaIds: uniqueIa,
-        iaId: bestIaId,
-        coverId,
-        coverUrl,
-        directCoverUrl,
-        isPublicAccess: doc.ebook_access === "public" || Boolean(doc.public_scan_b)
-      };
-
       return {
         id: canonicalId,
         mergeKey: makeMergeKey(title, author),
-        title,
-        author,
-        category,
-        summary,
-        coverUrl,
-        directCoverUrl,
-        sources: { archive: archiveSource, gutenberg: null },
+        title, author, category, summary, coverUrl, directCoverUrl,
+        sources: {
+          archive: {
+            olKey: doc.key || null, iaIds: uniqueIa, iaId: bestIaId, coverId,
+            coverUrl, directCoverUrl,
+            isPublicAccess: doc.ebook_access === "public" || Boolean(doc.public_scan_b)
+          },
+          gutenberg: null
+        },
         altChecked: { archive: true, gutenberg: false }
       };
     }
@@ -477,25 +574,16 @@
         : "Project Gutenberg clean digital edition (" + (gBook.download_count || 0) + " downloads).";
 
       const edition = {
-        gId: gBook.id,
-        title: title,
+        gId: gBook.id, title,
         downloadCount: Number(gBook.download_count || 0),
-        htmlUrl: fmts.htmlUrl,
-        epubUrl: fmts.epubUrl,
-        txtUrl: fmts.txtUrl,
-        coverUrl: fmts.coverUrl,
+        htmlUrl: fmts.htmlUrl, epubUrl: fmts.epubUrl, txtUrl: fmts.txtUrl, coverUrl: fmts.coverUrl,
         pageUrl: "https://www.gutenberg.org/ebooks/" + gBook.id
       };
 
       return {
         id: "gutenberg:" + gBook.id,
         mergeKey: makeMergeKey(title, author),
-        title,
-        author,
-        category,
-        summary,
-        coverUrl,
-        directCoverUrl: coverUrl,
+        title, author, category, summary, coverUrl, directCoverUrl: coverUrl,
         sources: { archive: null, gutenberg: { editions: [edition] } },
         altChecked: { archive: false, gutenberg: true }
       };
@@ -512,7 +600,6 @@
       book.qualityScore = Math.max(gScore, aScore) + (gScore > 0 && aScore > 0 ? 12 : 0);
       book.preferredSource = (gScore >= aScore && gScore > 0) ? "gutenberg" : "archive";
 
-      // Prefer real cover over fallback
       if (book.coverUrl === FALLBACK_COVER) {
         if (bestG && bestG.coverUrl) {
           book.coverUrl = bestG.coverUrl;
@@ -556,7 +643,6 @@
         existing.altChecked.gutenberg = true;
       }
 
-      // Preserve Open Library key as canonical ID if newly merged so existing D1 metrics stay unified
       if (existing.id.startsWith("gutenberg:") && incoming.sources.archive && incoming.sources.archive.olKey) {
         existing.id = incoming.sources.archive.olKey;
       }
@@ -565,8 +651,7 @@
 
     function combinedRankingScore(book) {
       const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0 };
-      const community = (m.reads * 4) + (m.likes * 6) - (m.dislikes * 3);
-      return (book.qualityScore || 0) + community;
+      return (book.qualityScore || 0) + (m.reads * 4) + (m.likes * 6) - (m.dislikes * 3);
     }
 
     function sortBooksByQualityAndPopularity(list) {
@@ -581,6 +666,16 @@
       return { text: bestLabel + " • Open", dual: false };
     }
 
+    function getBookmarkLabel(bm) {
+      if (!bm) return "";
+      if (bm.source === "gutenberg") {
+        const pct = Math.round((bm.scrollPct || 0) * 100);
+        return pct > 0 ? "Resume • " + pct + "%" : "Resume • Gutenberg";
+      }
+      if (bm.page && Number(bm.page) > 0) return "Resume • Page " + Number(bm.page);
+      return "Resume • Saved";
+    }
+
     function updateSingleCardDom(book) {
       const card = grid.querySelector('[data-book-id="' + CSS.escape(book.id) + '"]');
       if (!card) return;
@@ -588,6 +683,7 @@
       const voted = state.userVotes[book.id] || null;
       const cCount = state.comments[book.id] ? state.comments[book.id].length : (m.commentsCount || 0);
       const saved = Boolean(state.library[book.id]);
+      const bm = state.bookmarks[book.id] || null;
       const saveLabel = saved ? "Saved" : "+ Library";
       const readsLabel = m.reads > 0 ? " • " + m.reads + " reads" : "";
 
@@ -601,18 +697,29 @@
         pillEl.classList.toggle("dual", sp.dual);
       }
 
+      let resumeEl = card.querySelector(".resume-chip");
+      const bmText = getBookmarkLabel(bm);
+      if (bmText) {
+        if (!resumeEl) {
+          resumeEl = document.createElement("div");
+          resumeEl.className = "resume-chip";
+          if (metaEl) metaEl.after(resumeEl);
+        }
+        resumeEl.textContent = bmText;
+      } else if (resumeEl) {
+        resumeEl.remove();
+      }
+
       const likeBtn = card.querySelector(".like-btn");
       if (likeBtn) {
         likeBtn.textContent = "👍 " + m.likes;
         likeBtn.classList.toggle("active", voted === "like");
       }
-
       const dislikeBtn = card.querySelector(".dislike-btn");
       if (dislikeBtn) {
         dislikeBtn.textContent = "👎 " + m.dislikes;
         dislikeBtn.classList.toggle("active", voted === "dislike");
       }
-
       const cmtBtn = card.querySelector(".cmt-btn");
       if (cmtBtn) cmtBtn.textContent = "Notes (" + cCount + ")";
 
@@ -647,15 +754,12 @@
         return base + "&q=" + encodeURIComponent(state.query.trim() + " ebook_access:public");
       }
       const catSubjects = { all: "classic", medical: "medicine", science: "science", history: "history", literature: "literature" };
-      const subj = catSubjects[state.category] || "classic";
-      return base + "&q=" + encodeURIComponent("subject:" + subj + " ebook_access:public");
+      return base + "&q=" + encodeURIComponent("subject:" + (catSubjects[state.category] || "classic") + " ebook_access:public");
     }
 
     function buildGutenbergUrl() {
       const base = "https://gutendex.com/books/?page=" + state.gPage;
-      if (state.query.trim()) {
-        return base + "&search=" + encodeURIComponent(state.query.trim());
-      }
+      if (state.query.trim()) return base + "&search=" + encodeURIComponent(state.query.trim());
       const catTopics = { all: "", medical: "medicine", science: "science", history: "history", literature: "fiction" };
       const topic = catTopics[state.category] || "";
       return topic ? base + "&topic=" + encodeURIComponent(topic) : base;
@@ -674,13 +778,9 @@
       const cacheKey = reset ? getCacheKey() : null;
 
       if (reset) {
-        state.olOffset = 0;
-        state.olHasMore = true;
-        state.gPage = 1;
-        state.gHasMore = true;
-        state.books = [];
-        state.seenMergeKeys.clear();
-        state.hasMore = true;
+        state.olOffset = 0; state.olHasMore = true;
+        state.gPage = 1; state.gHasMore = true;
+        state.books = []; state.seenMergeKeys.clear(); state.hasMore = true;
 
         if (cacheKey) {
           try {
@@ -693,7 +793,7 @@
               sortedCached.forEach(b => state.seenMergeKeys.set(b.mergeKey, b));
               grid.innerHTML = "";
               renderBooks(sortedCached, true);
-              statusEl.textContent = "Showing " + state.books.length + " top-quality books (refreshing sources...)";
+              statusEl.textContent = "Showing " + state.books.length + " top-quality books";
               loadMoreBtn.style.display = "inline-block";
               showedFromCache = true;
             }
@@ -726,13 +826,10 @@
           state.olOffset += OL_BATCH_LIMIT;
           const totalOl = typeof olResult.value.numFound === "number" ? olResult.value.numFound : null;
           state.olHasMore = docs.length > 0 && (totalOl === null || state.olOffset < totalOl);
-        } else if (olResult.status === "rejected") {
-          // Keep current olHasMore so retry works
         }
 
         if (gResult.status === "fulfilled" && gResult.value && Array.isArray(gResult.value.results)) {
-          const gList = gResult.value.results;
-          gList.forEach(gb => {
+          gResult.value.results.forEach(gb => {
             const norm = normalizeGutenbergBook(gb);
             if (norm) candidates.push(norm);
           });
@@ -740,15 +837,11 @@
           state.gHasMore = Boolean(gResult.value.next);
         }
 
-        // Merge duplicates across Gutenberg & Internet Archive into single best-quality entries
         const batchMap = new Map();
         candidates.forEach(item => {
           evaluateBookQuality(item);
-          if (batchMap.has(item.mergeKey)) {
-            mergeBookInto(batchMap.get(item.mergeKey), item);
-          } else {
-            batchMap.set(item.mergeKey, item);
-          }
+          if (batchMap.has(item.mergeKey)) mergeBookInto(batchMap.get(item.mergeKey), item);
+          else batchMap.set(item.mergeKey, item);
         });
 
         const mergedBatch = Array.from(batchMap.values());
@@ -806,9 +899,7 @@
     async function inspectArchiveItem(iaId) {
       const detailsUrl = "https://archive.org/details/" + encodeURIComponent(iaId);
       const fallback = {
-        iaId,
-        detailsUrl,
-        isBorrowRestricted: false,
+        iaId, detailsUrl, isBorrowRestricted: false,
         bestDownloadUrl: "https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(iaId) + ".pdf",
         bestFormatLabel: "PDF",
         formats: [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(iaId) }]
@@ -851,9 +942,7 @@
         if (htmlOrTxtFile) formats.push({ key: "text", label: htmlOrTxtFile.ext + " Text View", url: htmlOrTxtFile.url });
 
         return {
-          iaId,
-          detailsUrl,
-          isBorrowRestricted,
+          iaId, detailsUrl, isBorrowRestricted,
           bestDownloadUrl: bestFile ? bestFile.url : null,
           bestFormatLabel: bestFile ? bestFile.ext : "PDF",
           formats
@@ -877,27 +966,20 @@
       return firstInfo;
     }
 
-    // Background discovery so user can switch between Gutenberg & Archive even if book came from 1 source initially
     async function discoverAlternateSource(book) {
       if (!book.altChecked) book.altChecked = { archive: Boolean(book.sources.archive), gutenberg: Boolean(book.sources.gutenberg) };
-      const qTitle = cleanTitleCore(book.title);
-      const qAuthor = getAuthorLastName(book.author);
-      const qText = (qTitle + " " + qAuthor).trim();
+      const qText = (cleanTitleCore(book.title) + " " + getAuthorLastName(book.author)).trim();
       if (!qText) return false;
-
       let updated = false;
 
       if (!book.altChecked.gutenberg) {
         book.altChecked.gutenberg = true;
         try {
           const data = await fetchJsonWithTimeout("https://gutendex.com/books/?search=" + encodeURIComponent(qText), 6500);
-          const matches = (data && Array.isArray(data.results) ? data.results : [])
+          (data && Array.isArray(data.results) ? data.results : [])
             .map(normalizeGutenbergBook)
-            .filter(g => g && titlesCloselyMatch(book.title, g.title));
-          matches.forEach(m => {
-            mergeBookInto(book, m);
-            updated = true;
-          });
+            .filter(g => g && titlesCloselyMatch(book.title, g.title))
+            .forEach(m => { mergeBookInto(book, m); updated = true; });
         } catch (_) {}
       }
 
@@ -907,13 +989,10 @@
           const fields = "key,title,author_name,cover_i,ia,subject,first_publish_year,ebook_access,public_scan_b";
           const url = "https://openlibrary.org/search.json?limit=6&fields=" + fields + "&q=" + encodeURIComponent(qText + " ebook_access:public");
           const data = await fetchJsonWithTimeout(url, 6500);
-          const matches = (data && Array.isArray(data.docs) ? data.docs : [])
+          (data && Array.isArray(data.docs) ? data.docs : [])
             .map((d, i) => normalizeOpenLibraryDoc(d, i))
-            .filter(a => a && titlesCloselyMatch(book.title, a.title));
-          matches.forEach(m => {
-            mergeBookInto(book, m);
-            updated = true;
-          });
+            .filter(a => a && titlesCloselyMatch(book.title, a.title))
+            .forEach(m => { mergeBookInto(book, m); updated = true; });
         } catch (_) {}
       }
 
@@ -943,7 +1022,27 @@
         .catch(() => {});
     }
 
-    function renderSourceSwitcherHtml(book, activeSource, checkingAlt) {
+    function saveManualProgress(book, progress) {
+      // Manual save ONLY: saves book to My Library + exact reading position
+      state.library[book.id] = book;
+      localStorage.setItem("ob_library", JSON.stringify(state.library));
+      updateLibCount();
+
+      state.bookmarks[book.id] = {
+        source: progress.source,
+        editionId: progress.editionId,
+        formatKey: progress.formatKey,
+        page: progress.page || 0,
+        scrollY: progress.scrollY || 0,
+        scrollPct: progress.scrollPct || 0,
+        savedAt: Date.now()
+      };
+      localStorage.setItem("ob_bookmarks", JSON.stringify(state.bookmarks));
+      updateSingleCardDom(book);
+      if (state.view === "library") renderLibrary();
+    }
+
+    function buildSourceTabsInnerHtml(book, activeSource, checkingAlt) {
       const hasG = Boolean(book.sources && book.sources.gutenberg && book.sources.gutenberg.editions.length);
       const hasA = Boolean(book.sources && book.sources.archive && book.sources.archive.iaId);
       const gCount = hasG ? book.sources.gutenberg.editions.length : 0;
@@ -951,31 +1050,32 @@
       const bestSrc = book.preferredSource;
 
       const gBtn = hasG
-        ? '<button type="button" data-src="gutenberg" class="' + (activeSource === "gutenberg" ? "active" : "") + '">Project Gutenberg (' + gCount + ')' + (bestSrc === "gutenberg" ? ' <span class="best-tag">Best</span>' : '') + '</button>'
+        ? '<button type="button" data-src="gutenberg" class="' + (activeSource === "gutenberg" ? "active" : "") + '">Gutenberg (' + gCount + ')' + (bestSrc === "gutenberg" ? ' <span class="best-tag">Best</span>' : '') + '</button>'
         : '<button type="button" disabled>' + (checkingAlt ? "Checking Gutenberg..." : "Not on Gutenberg") + '</button>';
 
       const aBtn = hasA
         ? '<button type="button" data-src="archive" class="' + (activeSource === "archive" ? "active" : "") + '">Internet Archive (' + aCount + ')' + (bestSrc === "archive" ? ' <span class="best-tag">Best</span>' : '') + '</button>'
         : '<button type="button" disabled>' + (checkingAlt ? "Checking Archive..." : "Not on Archive") + '</button>';
 
-      return (
-        '<div class="source-switcher" id="readerSourceSwitcher">' +
-          '<div class="source-tabs">' +
-            '<span style="font-size:0.75rem;color:#94a3b8;font-weight:600;">Source:</span>' +
-            gBtn + aBtn +
-          '</div>' +
-          '<span class="alt-status">' + (hasG && hasA ? "Switch anytime between sources &amp; editions" : (checkingAlt ? "Looking for alternate source copies..." : "Single open-access source available")) + '</span>' +
-        '</div>'
-      );
+      return '<span style="font-size:0.74rem;color:#94a3b8;font-weight:600;">Source:</span>' + gBtn + aBtn;
     }
 
-    function wireSourceSwitcher(book, sessionId) {
-      document.querySelectorAll("#readerSourceSwitcher button[data-src]").forEach(btn => {
+    function wireSourceTabs(book, sessionId) {
+      document.querySelectorAll("#sourceTabsContainer button[data-src]").forEach(btn => {
         btn.onclick = () => {
           if (state.activeReaderSessionId !== sessionId) return;
           openInAppReader(book, { source: btn.dataset.src, isSwitch: true });
         };
       });
+    }
+
+    function applyPageToUrl(formatKey, baseUrl, pageNum) {
+      const p = Number(pageNum || 0);
+      if (!p || p <= 0) return baseUrl;
+      const cleanBase = baseUrl.split("#")[0];
+      if (formatKey === "flipbook") return cleanBase + "#page/n" + p + "/mode/1up";
+      if (formatKey === "pdf") return cleanBase + "#page=" + p;
+      return baseUrl;
     }
 
     async function openInAppReader(book, opts = {}) {
@@ -988,9 +1088,20 @@
       modalTitle.textContent = book.title;
       backdrop.classList.add("open");
 
+      const savedBm = state.bookmarks[book.id] || null;
+      const useSavedBm = !opts.isSwitch && Boolean(savedBm);
+
       const hasG = Boolean(book.sources && book.sources.gutenberg && book.sources.gutenberg.editions.length);
       const hasA = Boolean(book.sources && book.sources.archive && book.sources.archive.iaId);
-      const activeSource = opts.source || (book.preferredSource === "gutenberg" && hasG ? "gutenberg" : (hasA ? "archive" : (hasG ? "gutenberg" : null)));
+
+      let activeSource = opts.source || null;
+      if (!activeSource && useSavedBm) {
+        if (savedBm.source === "gutenberg" && hasG) activeSource = "gutenberg";
+        else if (savedBm.source === "archive" && hasA) activeSource = "archive";
+      }
+      if (!activeSource) {
+        activeSource = (book.preferredSource === "gutenberg" && hasG) ? "gutenberg" : (hasA ? "archive" : (hasG ? "gutenberg" : null));
+      }
 
       if (!activeSource) {
         modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;">No readable digital stream is available for this record yet.</p>';
@@ -999,124 +1110,257 @@
 
       const needsAltCheck = (!book.altChecked || !book.altChecked.gutenberg || !book.altChecked.archive);
 
+      let formats = [];
+      let currentFormat = null;
+      let editionOptionsHtml = "";
+      let activeEditionId = null;
+      let externalPageUrl = "";
+      let externalPageLabel = "";
+      let downloadBtnHtml = "";
+      let borrowBannerHtml = "";
+      let currentCopyLabel = "";
+      let resumePage = (useSavedBm && savedBm.source === "archive" && savedBm.page) ? Number(savedBm.page) : 0;
+
       if (activeSource === "gutenberg") {
         const editions = book.sources.gutenberg.editions;
-        const selectedGId = opts.editionId ? Number(opts.editionId) : editions[0].gId;
-        const ed = editions.find(e => e.gId === selectedGId) || editions[0];
+        const targetGId = opts.editionId ? Number(opts.editionId) : (useSavedBm && savedBm.source === "gutenberg" && savedBm.editionId ? Number(savedBm.editionId) : editions[0].gId);
+        const edIndex = Math.max(0, editions.findIndex(e => e.gId === targetGId));
+        const ed = editions[edIndex] || editions[0];
+        activeEditionId = ed.gId;
+        currentCopyLabel = "Gutenberg #" + (edIndex + 1);
 
-        const formats = [];
         if (ed.htmlUrl) formats.push({ key: "html", label: "Clean HTML Reader", url: "/api/gutenberg-read?url=" + encodeURIComponent(ed.htmlUrl) });
         if (ed.txtUrl) formats.push({ key: "txt", label: "Plain Text View", url: "/api/gutenberg-read?url=" + encodeURIComponent(ed.txtUrl) });
-        const currentFormat = formats[0] || null;
+
+        const targetFmtKey = opts.formatKey || (useSavedBm && savedBm.source === "gutenberg" ? savedBm.formatKey : null);
+        currentFormat = formats.find(f => f.key === targetFmtKey) || formats[0] || null;
+        externalPageUrl = ed.pageUrl;
+        externalPageLabel = "Gutenberg Page ↗";
+
         const bestDownloadUrl = ed.epubUrl || ed.htmlUrl || ed.txtUrl || ed.pageUrl;
         const bestDownloadLabel = ed.epubUrl ? "EPUB" : (ed.htmlUrl ? "HTML" : "TXT");
+        downloadBtnHtml = '<a class="btn-link btn-read" href="' + escapeHtml(bestDownloadUrl) + '" target="_blank" rel="noopener" download>Download (' + bestDownloadLabel + ')</a>';
 
-        const editionSelectHtml = editions.length > 1
-          ? '<label style="font-size:0.78rem;color:#94a3b8;display:inline-flex;align-items:center;gap:6px;">Copy:<select id="editionSelect">' +
-            editions.map((e, idx) => '<option value="' + e.gId + '"' + (e.gId === ed.gId ? ' selected' : '') + '>Gutenberg #' + (idx + 1) + ' (' + e.downloadCount + ' dls)</option>').join("") +
-            '</select></label>'
-          : "";
-
-        modalBody.innerHTML =
-          '<div id="sourceSwitcherMount">' + renderSourceSwitcherHtml(book, "gutenberg", needsAltCheck) + '</div>' +
-          '<div class="reader-toolbar">' +
-            '<div class="format-tabs" id="formatTabs">' +
-              formats.map((f, i) => '<button type="button" data-fmt="' + f.key + '" class="' + (i === 0 ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
-              '<a class="btn-link" href="' + escapeHtml(ed.pageUrl) + '" target="_blank" rel="noopener">Gutenberg Page ↗</a>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              editionSelectHtml +
-              '<a class="btn-link btn-read" href="' + escapeHtml(bestDownloadUrl) + '" target="_blank" rel="noopener" download>Download Best (' + bestDownloadLabel + ')</a>' +
-            '</div>' +
-          '</div>' +
-          (currentFormat
-            ? '<iframe id="readerFrame" class="reader-frame" sandbox="allow-same-origin" src="' + currentFormat.url + '" title="' + escapeHtml(book.title) + '"></iframe>'
-            : '<p style="color:#94a3b8;padding:16px 0;">Use the Download button above to open the EPUB file.</p>') +
-          '<div class="reader-note"><span>Project Gutenberg: 100% full public-domain text, zero page limits.</span><span>' + escapeHtml(book.author) + '</span></div>';
-
-        const frameEl = document.getElementById("readerFrame");
-        document.querySelectorAll("#formatTabs button").forEach(btn => {
-          btn.onclick = () => {
-            document.querySelectorAll("#formatTabs button").forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            const chosen = formats.find(f => f.key === btn.dataset.fmt);
-            if (chosen && frameEl) frameEl.src = chosen.url;
-          };
-        });
-        const edSel = document.getElementById("editionSelect");
-        if (edSel) edSel.onchange = () => openInAppReader(book, { source: "gutenberg", editionId: edSel.value, isSwitch: true });
-        wireSourceSwitcher(book, sessionId);
+        if (editions.length > 1) {
+          editionOptionsHtml = editions.map((e, idx) =>
+            '<option value="' + e.gId + '"' + (e.gId === ed.gId ? ' selected' : '') + '>Gutenberg Copy ' + (idx + 1) + ' (' + e.downloadCount + ' dls)</option>'
+          ).join("");
+        }
       } else {
         modalBody.innerHTML =
-          '<div id="sourceSwitcherMount">' + renderSourceSwitcherHtml(book, "archive", needsAltCheck) + '</div>' +
-          '<p style="color:#94a3b8;font-size:0.9rem;padding:18px 0;">Inspecting best unrestricted Internet Archive copy...</p>';
-        wireSourceSwitcher(book, sessionId);
+          '<div class="source-switcher"><div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", needsAltCheck) + '</div></div>' +
+          '<p style="color:#94a3b8;font-size:0.9rem;padding:18px 0;">Loading best unrestricted Internet Archive copy...</p>';
+        wireSourceTabs(book, sessionId);
 
-        const info = await findBestOpenArchiveEdition(book, opts.editionId || null);
+        const targetIa = opts.editionId || (useSavedBm && savedBm.source === "archive" ? savedBm.editionId : null);
+        const info = await findBestOpenArchiveEdition(book, targetIa);
         if (state.activeReaderSessionId !== sessionId) return;
 
-        const activeIaId = info.iaId;
-        let currentFormat = info.formats.find(f => f.key === "pdf") && info.isBorrowRestricted
-          ? info.formats.find(f => f.key === "pdf")
-          : info.formats[0];
+        activeEditionId = info.iaId;
+        const iaIds = book.sources.archive.iaIds || [info.iaId];
+        const copyIdx = Math.max(0, iaIds.indexOf(info.iaId));
+        currentCopyLabel = "Archive Copy " + (copyIdx + 1);
+        formats = info.formats;
 
-        const iaIds = book.sources.archive.iaIds || [activeIaId];
-        const editionSelectHtml = iaIds.length > 1
-          ? '<label style="font-size:0.78rem;color:#94a3b8;display:inline-flex;align-items:center;gap:6px;">Copy:<select id="editionSelect">' +
-            iaIds.map((id, idx) => '<option value="' + escapeHtml(id) + '"' + (id === activeIaId ? ' selected' : '') + '>Archive Copy ' + (idx + 1) + (idx === 0 ? ' (Best)' : '') + '</option>').join("") +
-            '</select></label>'
-          : "";
+        const targetFmtKey = opts.formatKey || (useSavedBm && savedBm.source === "archive" ? savedBm.formatKey : null);
+        currentFormat = formats.find(f => f.key === targetFmtKey)
+          || (info.isBorrowRestricted && formats.find(f => f.key === "pdf"))
+          || formats[0];
 
-        const downloadBtnHtml = info.bestDownloadUrl
-          ? '<button type="button" id="readerDownloadBtn" class="btn-read">Download (' + escapeHtml(info.bestFormatLabel) + ')</button>'
-          : '<a class="btn-link btn-read" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Open on Archive.org</a>';
+        externalPageUrl = info.detailsUrl;
+        externalPageLabel = "Archive Page ↗";
 
-        const borrowBannerHtml = info.isBorrowRestricted
-          ? '<div class="borrow-notice">' +
-              '<span>This Archive edition has Lending limits. Switch to Project Gutenberg above (if available) or try another Archive Copy.</span>' +
+        downloadBtnHtml = info.bestDownloadUrl
+          ? '<button type="button" id="readerDownloadBtn" class="btn-read" data-dl="' + escapeHtml(info.bestDownloadUrl) + '">Download (' + escapeHtml(info.bestFormatLabel) + ')</button>'
+          : '<a class="btn-link btn-read" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Archive Page</a>';
+
+        if (info.isBorrowRestricted) {
+          borrowBannerHtml =
+            '<div class="borrow-notice">' +
+              '<span>This copy has Lending limits. Switch Source above or change Copy inside ☰ menu.</span>' +
               '<a class="btn-link" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Open on Archive</a>' +
-            '</div>'
-          : "";
+            '</div>';
+        }
 
-        modalBody.innerHTML =
-          '<div id="sourceSwitcherMount">' + renderSourceSwitcherHtml(book, "archive", needsAltCheck) + '</div>' +
-          borrowBannerHtml +
-          '<div class="reader-toolbar">' +
-            '<div class="format-tabs" id="formatTabs">' +
-              info.formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (f.key === currentFormat.key ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
-              '<a class="btn-link" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Archive Page ↗</a>' +
+        if (iaIds.length > 1) {
+          editionOptionsHtml = iaIds.map((id, idx) =>
+            '<option value="' + escapeHtml(id) + '"' + (id === info.iaId ? ' selected' : '') + '>Archive Copy ' + (idx + 1) + (idx === 0 ? ' (Best)' : '') + '</option>'
+          ).join("");
+        }
+      }
+
+      const initialFrameUrl = currentFormat
+        ? (activeSource === "archive" ? applyPageToUrl(currentFormat.key, currentFormat.url, resumePage) : currentFormat.url)
+        : "";
+
+      const copySectionHtml = editionOptionsHtml
+        ? '<div class="dd-section"><span class="dd-label">Change Copy / Edition</span><select id="ddEditionSelect" class="dd-select">' + editionOptionsHtml + '</select></div>'
+        : "";
+
+      const saveSectionHtml = activeSource === "gutenberg"
+        ? '<div class="dd-section">' +
+            '<span class="dd-label">Save Reading Position</span>' +
+            '<button type="button" id="ddSaveProgressBtn" class="dd-save-btn">Save Position to Library</button>' +
+            '<div class="dd-save-hint">Auto-save OFF hai. Save dabane par kitab Library me save hogi aur agli baar wahin se khulegi.</div>' +
+            '<div class="dd-save-msg" id="ddSaveMsg"></div>' +
+          '</div>'
+        : '<div class="dd-section">' +
+            '<span class="dd-label">Save Page to Library</span>' +
+            '<div class="dd-save-row">' +
+              '<label for="ddPageInput" style="font-size:0.78rem;color:#cbd5e1;">Page #:</label>' +
+              '<input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" />' +
             '</div>' +
-            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              editionSelectHtml +
-              downloadBtnHtml +
+            '<button type="button" id="ddSaveProgressBtn" class="dd-save-btn">Save Page &amp; Add to Library</button>' +
+            '<div class="dd-save-hint">Auto-save OFF hai. Reader me niche dikh raha page number dalein aur Save dabayein — agli baar usi page se khulegi.</div>' +
+            '<div class="dd-save-msg" id="ddSaveMsg"></div>' +
+          '</div>';
+
+      const activeBookmarkChip = getBookmarkLabel(state.bookmarks[book.id]);
+
+      modalBody.innerHTML =
+        '<div class="source-switcher">' +
+          '<div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, activeSource, needsAltCheck) + '</div>' +
+          '<div class="menu-anchor" id="readerMenuWrap">' +
+            '<button type="button" id="readerMenuBtn" class="menu-box-btn" aria-label="Reader Settings" title="Format, Copy &amp; Save Progress">☰</button>' +
+            '<div class="reader-dropdown" id="readerDropdown">' +
+              '<div class="dd-section">' +
+                '<span class="dd-label">View Format</span>' +
+                '<div class="dd-list" id="ddFormatList">' +
+                  formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (currentFormat && f.key === currentFormat.key ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
+                  '<a class="btn-link" href="' + escapeHtml(externalPageUrl) + '" target="_blank" rel="noopener">' + escapeHtml(externalPageLabel) + '</a>' +
+                '</div>' +
+              '</div>' +
+              copySectionHtml +
+              saveSectionHtml +
             '</div>' +
           '</div>' +
-          '<iframe id="readerFrame" class="reader-frame" src="' + currentFormat.url + '" allowfullscreen title="' + escapeHtml(book.title) + '"></iframe>' +
-          '<div class="reader-note"><span>Tip: Switch source or copy above if you prefer clean text or a clearer PDF scan.</span><span>' + escapeHtml(book.author) + '</span></div>';
+        '</div>' +
+        borrowBannerHtml +
+        '<div class="reader-action-row">' +
+          '<div class="reader-active-info" id="readerActiveInfo">' +
+            '<span>' + escapeHtml((currentFormat ? currentFormat.label : "Download Only") + " • " + currentCopyLabel) + '</span>' +
+            (activeBookmarkChip ? '<span class="resume-chip">' + escapeHtml(activeBookmarkChip) + '</span>' : '') +
+          '</div>' +
+          '<div class="reader-right-controls">' +
+            '<button type="button" id="readerFsBtn" class="fs-btn" title="Read in Full Screen">⛶ Full Screen</button>' +
+            downloadBtnHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="reader-stage" id="readerStage">' +
+          '<button type="button" id="exitFsBtn" class="exit-fs-btn">✕ Exit Full Screen</button>' +
+          (initialFrameUrl
+            ? '<iframe id="readerFrame" class="reader-frame" ' + (activeSource === "gutenberg" ? 'sandbox="allow-same-origin"' : 'allowfullscreen') + ' src="' + initialFrameUrl + '" title="' + escapeHtml(book.title) + '"></iframe>'
+            : '<p style="color:#94a3b8;padding:18px;">Use Download above to open this book file.</p>') +
+        '</div>' +
+        '<div class="reader-note"><span>Use ☰ above Download for Format, Copy &amp; Manual Save.</span><span>' + escapeHtml(book.author) + '</span></div>';
 
-        const frameEl = document.getElementById("readerFrame");
-        document.querySelectorAll("#formatTabs button").forEach(btn => {
-          btn.onclick = () => {
-            document.querySelectorAll("#formatTabs button").forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
-            const chosen = info.formats.find(f => f.key === btn.dataset.fmt);
-            if (chosen && frameEl) { currentFormat = chosen; frameEl.src = chosen.url; }
-          };
-        });
-        const edSel = document.getElementById("editionSelect");
-        if (edSel) edSel.onchange = () => openInAppReader(book, { source: "archive", editionId: edSel.value, isSwitch: true });
-        const dlBtn = document.getElementById("readerDownloadBtn");
-        if (dlBtn) dlBtn.onclick = () => triggerFileDownload(info.bestDownloadUrl);
-        wireSourceSwitcher(book, sessionId);
+      wireSourceTabs(book, sessionId);
+
+      const frameEl = document.getElementById("readerFrame");
+      const menuBtn = document.getElementById("readerMenuBtn");
+      const dropdown = document.getElementById("readerDropdown");
+
+      // Restore saved Gutenberg scroll position only if user had manually saved it
+      if (frameEl && activeSource === "gutenberg" && useSavedBm && savedBm.source === "gutenberg" && (savedBm.scrollPct > 0 || savedBm.scrollY > 0)) {
+        frameEl.addEventListener("load", () => {
+          try {
+            const cw = frameEl.contentWindow;
+            const docEl = cw.document.documentElement;
+            const maxScroll = Math.max(0, (docEl.scrollHeight || 0) - cw.innerHeight);
+            const targetY = savedBm.scrollPct > 0 ? Math.round(maxScroll * savedBm.scrollPct) : Number(savedBm.scrollY || 0);
+            setTimeout(() => { try { cw.scrollTo(0, targetY); } catch (_) {} }, 120);
+          } catch (_) {}
+        }, { once: true });
       }
+
+      menuBtn.onclick = e => {
+        e.stopPropagation();
+        const willOpen = !dropdown.classList.contains("open");
+        dropdown.classList.toggle("open", willOpen);
+        menuBtn.classList.toggle("open", willOpen);
+      };
+
+      document.querySelectorAll("#ddFormatList button[data-fmt]").forEach(btn => {
+        btn.onclick = () => {
+          const chosen = formats.find(f => f.key === btn.dataset.fmt);
+          if (!chosen) return;
+          currentFormat = chosen;
+          document.querySelectorAll("#ddFormatList button[data-fmt]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const pageInput = document.getElementById("ddPageInput");
+          const pVal = pageInput ? Number(pageInput.value || 0) : 0;
+          if (frameEl) {
+            frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, pVal) : chosen.url;
+          }
+          const infoEl = document.getElementById("readerActiveInfo");
+          if (infoEl) {
+            const chip = getBookmarkLabel(state.bookmarks[book.id]);
+            infoEl.innerHTML = '<span>' + escapeHtml(chosen.label + " • " + currentCopyLabel) + '</span>' +
+              (chip ? '<span class="resume-chip">' + escapeHtml(chip) + '</span>' : '');
+          }
+          dropdown.classList.remove("open");
+          menuBtn.classList.remove("open");
+        };
+      });
+
+      const edSel = document.getElementById("ddEditionSelect");
+      if (edSel) {
+        edSel.onchange = () => openInAppReader(book, { source: activeSource, editionId: edSel.value, isSwitch: true });
+      }
+
+      const saveBtn = document.getElementById("ddSaveProgressBtn");
+      if (saveBtn) {
+        saveBtn.onclick = () => {
+          const msgEl = document.getElementById("ddSaveMsg");
+          let page = 0, scrollY = 0, scrollPct = 0;
+
+          if (activeSource === "gutenberg" && frameEl) {
+            try {
+              const cw = frameEl.contentWindow;
+              scrollY = Math.max(0, Math.round(cw.scrollY || cw.document.documentElement.scrollTop || 0));
+              const maxScroll = Math.max(1, (cw.document.documentElement.scrollHeight || 0) - cw.innerHeight);
+              scrollPct = Math.min(1, Math.max(0, scrollY / maxScroll));
+            } catch (_) {}
+          } else {
+            const pInput = document.getElementById("ddPageInput");
+            page = pInput ? Math.max(0, parseInt(pInput.value, 10) || 0) : 0;
+          }
+
+          saveManualProgress(book, {
+            source: activeSource,
+            editionId: activeEditionId,
+            formatKey: currentFormat ? currentFormat.key : "",
+            page, scrollY, scrollPct
+          });
+
+          const chipText = getBookmarkLabel(state.bookmarks[book.id]);
+          const infoEl = document.getElementById("readerActiveInfo");
+          if (infoEl) {
+            infoEl.innerHTML = '<span>' + escapeHtml((currentFormat ? currentFormat.label : "") + " • " + currentCopyLabel) + '</span>' +
+              '<span class="resume-chip">' + escapeHtml(chipText) + '</span>';
+          }
+          if (msgEl) {
+            msgEl.textContent = "Saved to My Library (" + chipText.replace("Resume • ", "") + ")!";
+            msgEl.style.display = "block";
+          }
+        };
+      }
+
+      const fsBtn = document.getElementById("readerFsBtn");
+      const exitFsBtn = document.getElementById("exitFsBtn");
+      if (fsBtn) fsBtn.onclick = enterReaderFullscreen;
+      if (exitFsBtn) exitFsBtn.onclick = exitReaderFullscreen;
+
+      const dlBtn = document.getElementById("readerDownloadBtn");
+      if (dlBtn) dlBtn.onclick = () => triggerFileDownload(dlBtn.dataset.dl);
 
       if (needsAltCheck) {
         discoverAlternateSource(book).then(() => {
           if (state.activeReaderSessionId !== sessionId) return;
-          const mount = document.getElementById("sourceSwitcherMount");
-          if (mount) {
-            mount.innerHTML = renderSourceSwitcherHtml(book, activeSource, false);
-            wireSourceSwitcher(book, sessionId);
+          const tabsMount = document.getElementById("sourceTabsContainer");
+          if (tabsMount) {
+            tabsMount.innerHTML = buildSourceTabsInnerHtml(book, activeSource, false);
+            wireSourceTabs(book, sessionId);
           }
         });
       }
@@ -1132,19 +1376,14 @@
       const originalHtml = btnEl.innerHTML;
       btnEl.disabled = true; btnEl.innerHTML = "...";
       try {
-        // Download from whichever source has the highest quality score for this book
         if (book.preferredSource === "gutenberg" && book.sources.gutenberg && book.sources.gutenberg.editions.length) {
           const ed = book.sources.gutenberg.editions[0];
-          const url = ed.epubUrl || ed.htmlUrl || ed.txtUrl || ed.pageUrl;
-          triggerFileDownload(url);
+          triggerFileDownload(ed.epubUrl || ed.htmlUrl || ed.txtUrl || ed.pageUrl);
           return;
         }
         if (book.sources.archive && book.sources.archive.iaId) {
           const info = await findBestOpenArchiveEdition(book, null);
-          if (info && info.bestDownloadUrl) {
-            triggerFileDownload(info.bestDownloadUrl);
-            return;
-          }
+          if (info && info.bestDownloadUrl) { triggerFileDownload(info.bestDownloadUrl); return; }
           window.open("https://archive.org/details/" + encodeURIComponent(book.sources.archive.iaId), "_blank", "noopener");
           return;
         }
@@ -1160,8 +1399,13 @@
     }
 
     function toggleSave(book) {
-      if (state.library[book.id]) delete state.library[book.id];
-      else state.library[book.id] = book;
+      if (state.library[book.id]) {
+        delete state.library[book.id];
+        delete state.bookmarks[book.id];
+        localStorage.setItem("ob_bookmarks", JSON.stringify(state.bookmarks));
+      } else {
+        state.library[book.id] = book;
+      }
       localStorage.setItem("ob_library", JSON.stringify(state.library));
       updateLibCount();
       if (state.view === "library") renderLibrary();
@@ -1255,9 +1499,7 @@
           '</div>' +
           '<button type="button" class="ig-close-btn" id="igCloseBtn" aria-label="Close">✕</button>' +
         '</div>' +
-        '<div class="ig-comments-scroll" id="igCommentsScroll">' +
-          buildCommentListHtml(list, loading) +
-        '</div>' +
+        '<div class="ig-comments-scroll" id="igCommentsScroll">' + buildCommentListHtml(list, loading) + '</div>' +
         '<div class="ig-error-banner" id="igErrorBanner"></div>' +
         '<div class="ig-input-bar">' +
           '<div class="ig-input-wrap">' +
@@ -1278,11 +1520,7 @@
       const scrollBox = document.getElementById("igCommentsScroll");
       const countPill = document.getElementById("igCountPill");
 
-      if (errorMsg) {
-        errorBanner.textContent = errorMsg;
-        errorBanner.style.display = "block";
-      }
-
+      if (errorMsg) { errorBanner.textContent = errorMsg; errorBanner.style.display = "block"; }
       closeBtn.onclick = closeAnyModal;
 
       function syncInputState() {
@@ -1295,19 +1533,13 @@
 
       inputEl.addEventListener("input", syncInputState);
       inputEl.addEventListener("keydown", e => {
-        if (e.key === "Enter" && !sendBtn.disabled) {
-          e.preventDefault();
-          sendBtn.click();
-        }
+        if (e.key === "Enter" && !sendBtn.disabled) { e.preventDefault(); sendBtn.click(); }
       });
 
       sendBtn.onclick = async () => {
         const val = inputEl.value.trim().slice(0, MAX_COMMENT_CHARS);
         if (!val) return;
-        sendBtn.disabled = true;
-        sendBtn.textContent = "...";
-        errorBanner.style.display = "none";
-
+        sendBtn.disabled = true; sendBtn.textContent = "..."; errorBanner.style.display = "none";
         try {
           const res = await fetch("/api/comments", {
             method: "POST",
@@ -1315,9 +1547,7 @@
             body: JSON.stringify({ canonicalId: book.id, comment: val })
           });
           const data = await res.json().catch(() => null);
-          if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
-            throw new Error((data && data.error) || "Server error");
-          }
+          if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) throw new Error("Server error");
 
           state.comments[book.id] = data.comments;
           const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
@@ -1343,7 +1573,6 @@
     async function openComments(book) {
       const existing = state.comments[book.id] || [];
       renderInstagramCommentSheet(book, existing, existing.length === 0);
-
       try {
         const res = await fetch("/api/comments", {
           method: "POST",
@@ -1351,9 +1580,7 @@
           body: JSON.stringify({ canonicalId: book.id })
         });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
-          throw new Error("Load failed");
-        }
+        if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) throw new Error("Load failed");
 
         state.comments[book.id] = data.comments;
         const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
@@ -1391,6 +1618,7 @@
       const readsLabel = m.reads > 0 ? " • " + m.reads + " reads" : "";
       const imgAttrs = isPriority ? 'loading="eager" fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
       const sp = getSourceBadgeText(book);
+      const bmLabel = getBookmarkLabel(state.bookmarks[book.id]);
 
       const card = document.createElement("article");
       card.className = "book-card";
@@ -1406,8 +1634,9 @@
         '<div class="card-body">' +
           '<div class="book-title">' + escapeHtml(book.title) + '</div>' +
           '<div class="book-meta">' + escapeHtml(book.author) + readsLabel + '</div>' +
+          (bmLabel ? '<div class="resume-chip">' + escapeHtml(bmLabel) + '</div>' : '') +
           '<div class="actions">' +
-            '<button class="btn-read" type="button">Read</button>' +
+            '<button class="btn-read" type="button">' + (bmLabel ? "Resume" : "Read") + '</button>' +
             '<button class="btn-download" type="button" aria-label="Download best quality file" title="Download best quality file">' + DOWNLOAD_ICON_SVG + '</button>' +
             '<button class="btn-summary-toggle" type="button">Summary</button>' +
             '<button class="btn-save ' + (saved ? "saved" : "") + '" type="button">' + saveLabel + '</button>' +
@@ -1460,7 +1689,7 @@
       grid.innerHTML = "";
       loadMoreBtn.style.display = "none";
       const items = Object.values(state.library);
-      if (!items.length) { statusEl.textContent = "Your library is empty. Click '+ Library' on any book to save it."; return; }
+      if (!items.length) { statusEl.textContent = "Your library is empty. Click '+ Library' or save progress from ☰ inside Reader."; return; }
       statusEl.textContent = "Saved books (" + items.length + "):";
       renderBooks(items, true);
     }
