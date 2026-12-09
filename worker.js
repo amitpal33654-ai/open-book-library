@@ -26,11 +26,15 @@ function jsonResponse(body, status = 200) {
   });
 }
 
+function escapeHtmlBasic(str) {
+  return String(str).replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[ch]));
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Fast Cloudflare Edge-Cached Cover Proxy
+    // 0A. Fast Cloudflare Edge-Cached Open Library Cover Proxy
     if (url.pathname.startsWith("/api/cover/") && request.method === "GET") {
       const coverId = url.pathname.replace("/api/cover/", "").replace(/[^0-9]/g, "");
       if (!coverId) return new Response("Not found", { status: 404 });
@@ -57,11 +61,89 @@ export default {
       return response;
     }
 
+    // 0B. Clean Dark-Mode Project Gutenberg Reader Proxy (Strictly Allowlisted)
+    if (url.pathname === "/api/gutenberg-read" && request.method === "GET") {
+      const targetRaw = url.searchParams.get("url") || "";
+      let targetUrl;
+      try {
+        targetUrl = new URL(targetRaw);
+      } catch (_) {
+        return new Response("Invalid URL", { status: 400 });
+      }
+      const allowedHosts = ["www.gutenberg.org", "gutenberg.org"];
+      if (targetUrl.protocol !== "https:" || !allowedHosts.includes(targetUrl.hostname.toLowerCase())) {
+        return new Response("Host not allowed", { status: 403 });
+      }
+
+      const cache = caches.default;
+      const cacheKey = new Request(url.toString(), { method: "GET" });
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+
+      try {
+        const upstream = await fetch(targetUrl.toString(), {
+          redirect: "follow",
+          headers: { "User-Agent": "OpenBookFeed/2.0 (Open Access Digital Library)" },
+          cf: { cacheEverything: true, cacheTtl: 86400 }
+        });
+        if (!upstream.ok) {
+          return new Response("Could not load Gutenberg content.", { status: 502 });
+        }
+
+        const ctype = (upstream.headers.get("Content-Type") || "").toLowerCase();
+        const rawText = await upstream.text();
+        const readerCss = `
+          <style id="ob-reader-theme">
+            html, body {
+              background: #10131a !important;
+              color: #e6edf3 !important;
+              font-family: Georgia, "Times New Roman", serif !important;
+              line-height: 1.75 !important;
+              font-size: 18px !important;
+              max-width: 780px !important;
+              margin: 0 auto !important;
+              padding: 20px 18px 60px !important;
+            }
+            a { color: #38bdf8 !important; }
+            img { max-width: 100% !important; height: auto !important; border-radius: 6px; }
+            pre { white-space: pre-wrap !important; word-wrap: break-word !important; font-family: Georgia, serif !important; font-size: 17px !important; line-height: 1.7 !important; }
+            h1, h2, h3, h4 { color: #f8fafc !important; line-height: 1.3 !important; }
+            hr { border: none; border-top: 1px solid #2a3140; margin: 24px 0; }
+          </style>
+        `;
+
+        let finalHtml = "";
+        if (ctype.includes("text/html") || /<html|<body|<p/i.test(rawText.slice(0, 600))) {
+          const sanitized = rawText.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "");
+          const baseTag = '<base href="' + targetUrl.toString().replace(/"/g, "&quot;") + '" target="_blank">';
+          if (/<head[^>]*>/i.test(sanitized)) {
+            finalHtml = sanitized.replace(/<head[^>]*>/i, m => m + baseTag + readerCss);
+          } else {
+            finalHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'>" + baseTag + readerCss + "</head><body>" + sanitized + "</body></html>";
+          }
+        } else {
+          finalHtml = "<!DOCTYPE html><html><head><meta charset='UTF-8'>" + readerCss + "</head><body><pre>" + escapeHtmlBasic(rawText) + "</pre></body></html>";
+        }
+
+        const response = new Response(finalHtml, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=86400"
+          }
+        });
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+        return response;
+      } catch (_) {
+        return new Response("Error loading Gutenberg book.", { status: 502 });
+      }
+    }
+
     // 1. Fetch existing metrics & comment counts
     if (url.pathname === "/api/metrics" && request.method === "POST") {
       try {
         const { ids = [] } = await request.json();
-        const uniqueIds = [...new Set(ids.filter(Boolean))].slice(0, 40);
+        const uniqueIds = [...new Set(ids.filter(Boolean))].slice(0, 60);
         if (!uniqueIds.length) return jsonResponse({ metrics: {} });
 
         const idToHash = {};
@@ -189,7 +271,7 @@ export default {
         ).bind(bookHash).all();
 
         return jsonResponse({ ok: true, comments: results || [] });
-      } catch (err) {
+      } catch (_) {
         return jsonResponse({ ok: false, error: "Database error while loading/saving comments" }, 500);
       }
     }
