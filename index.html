@@ -37,12 +37,12 @@
       border: 1px solid var(--border); background: var(--card); color: var(--text);
     }
     .search-box input::placeholder { color: var(--muted); }
-    button {
+    button, select {
       cursor: pointer; border: 1px solid var(--border); background: var(--card-2);
       color: var(--text); padding: 7px 10px; border-radius: 8px; font-size: 0.84rem;
       transition: 0.15s ease;
     }
-    button:hover { border-color: var(--accent); }
+    button:hover, select:hover { border-color: var(--accent); }
     button.active { background: var(--accent); color: #081018; font-weight: 600; border-color: var(--accent); }
 
     .cats {
@@ -79,7 +79,6 @@
       font-weight: 600;
     }
 
-    /* Compact Summary Popup (Hover on desktop + Tap toggle on mobile/desktop) */
     .summary-popup {
       display: none; position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10;
       background: rgba(12, 15, 20, 0.96); border: 1px solid var(--accent);
@@ -98,11 +97,11 @@
     .book-meta { font-size: 0.74rem; color: var(--muted); }
 
     .actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; }
-    .actions a, .actions button {
-      font-size: 0.74rem; padding: 5px 7px; text-decoration: none;
-      border-radius: 7px; display: inline-flex; align-items: center; gap: 4px;
+    .actions button {
+      font-size: 0.74rem; padding: 5px 7px; border-radius: 7px;
+      display: inline-flex; align-items: center; gap: 4px;
     }
-    .btn-read { background: var(--accent); color: #07121a; font-weight: 600; border: none; }
+    .btn-read { background: var(--accent) !important; color: #07121a !important; font-weight: 600; border: none !important; }
     .btn-save.saved { border-color: var(--accent-2); color: var(--accent-2); }
 
     .social-row {
@@ -115,14 +114,29 @@
 
     .modal-backdrop {
       display: none; position: fixed; inset: 0; z-index: 50;
-      background: rgba(0, 0, 0, 0.75); align-items: center; justify-content: center; padding: 14px;
+      background: rgba(0, 0, 0, 0.8); align-items: center; justify-content: center; padding: 10px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 16px;
+      max-width: 960px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 14px;
     }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; gap: 10px;
+    }
+    .reader-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      background: var(--card-2); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 10px; margin-bottom: 10px;
+    }
+    .format-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .format-tabs button { font-size: 0.78rem; padding: 5px 9px; }
+    .reader-frame {
+      width: 100%; height: 68vh; min-height: 400px;
+      border: 1px solid var(--border); border-radius: 10px; background: #0b0d11;
+    }
+    .reader-note { margin-top: 8px; font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .comment-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
     .comment-item { background: var(--card-2); padding: 8px 10px; border-radius: 8px; font-size: 0.84rem; }
     textarea {
@@ -137,19 +151,19 @@
       <div class="brand">OpenBook Feed</div>
       <div class="search-box">
         <input id="searchInput" type="text" placeholder="Search books, topics, or authors..." aria-label="Search books, topics, or authors" />
-        <button id="searchBtn">Search</button>
+        <button id="searchBtn" type="button">Search</button>
       </div>
       <div>
-        <button id="tabFeed" class="active">Explore Feed</button>
-        <button id="tabLibrary">My Library (<span id="libCount">0</span>)</button>
+        <button id="tabFeed" class="active" type="button">Explore Feed</button>
+        <button id="tabLibrary" type="button">My Library (<span id="libCount">0</span>)</button>
       </div>
     </div>
     <div class="cats" id="categoryBar">
-      <button class="active" data-cat="all">All</button>
-      <button data-cat="medical">Medical &amp; Health</button>
-      <button data-cat="science">Science &amp; Biology</button>
-      <button data-cat="history">History</button>
-      <button data-cat="literature">Literature</button>
+      <button class="active" data-cat="all" type="button">All</button>
+      <button data-cat="medical" type="button">Medical &amp; Health</button>
+      <button data-cat="science" type="button">Science &amp; Biology</button>
+      <button data-cat="history" type="button">History</button>
+      <button data-cat="literature" type="button">Literature</button>
     </div>
   </header>
 
@@ -162,8 +176,8 @@
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
       <div class="modal-head">
-        <h3 id="modalTitle">Notes &amp; Comments</h3>
-        <button id="closeModal">Close</button>
+        <h3 id="modalTitle">Reader &amp; Notes</h3>
+        <button id="closeModal" type="button">Close</button>
       </div>
       <div id="modalBody"></div>
     </div>
@@ -195,6 +209,9 @@
     const grid = document.getElementById("bookGrid");
     const statusEl = document.getElementById("status");
     const libCountEl = document.getElementById("libCount");
+    const backdrop = document.getElementById("modalBackdrop");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
 
     function updateLibCount() {
       libCountEl.textContent = Object.keys(state.library).length;
@@ -208,19 +225,115 @@
       return "literature";
     }
 
+    function scoreIaIdentifier(iaId) {
+      const lower = String(iaId || "").toLowerCase();
+      let score = 50;
+      if (!lower) return 0;
+      if (/corrupt|damaged|incomplete|sample|preview/.test(lower)) score -= 40;
+      if (/gutenberg|wellcome|biodiversity|nlm|pubmed|archive/.test(lower)) score += 15;
+      if (lower.length >= 6 && lower.length <= 45) score += 10;
+      return score;
+    }
+
     function pickBestCopy(doc) {
-      const iaId = Array.isArray(doc.ia) ? doc.ia[0] : null;
-      const readUrl = iaId
-        ? `https://archive.org/details/${encodeURIComponent(iaId)}`
-        : `https://openlibrary.org${doc.key}`;
-      const downloadUrl = iaId
-        ? `https://archive.org/download/${encodeURIComponent(iaId)}`
-        : readUrl;
+      const rawIa = Array.isArray(doc.ia) ? doc.ia.filter(Boolean) : [];
+      const uniqueIa = [...new Set(rawIa)]
+        .map(id => ({ id, score: scoreIaIdentifier(id) }))
+        .sort((a, b) => b.score - a.score)
+        .map(item => item.id);
+
+      const bestIaId = uniqueIa[0] || null;
       return {
-        readUrl,
-        downloadUrl,
-        qualityLabel: iaId ? "Internet Archive Edition" : "Open Library Edition"
+        iaIds: uniqueIa,
+        iaId: bestIaId,
+        qualityLabel: bestIaId
+          ? (uniqueIa.length > 1 ? `Best Copy Selected (${uniqueIa.length} editions)` : "Best Copy Selected")
+          : "Metadata Only"
       };
+    }
+
+    async function inspectItemFormats(iaId) {
+      const fallback = {
+        bestDownloadUrl: `https://archive.org/download/${encodeURIComponent(iaId)}/${encodeURIComponent(iaId)}.pdf`,
+        bestFormatLabel: "PDF",
+        formats: [
+          {
+            key: "flipbook",
+            label: "Interactive Book Reader",
+            url: `https://archive.org/embed/${encodeURIComponent(iaId)}`
+          }
+        ]
+      };
+
+      try {
+        const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(iaId)}`);
+        const meta = await res.json();
+        const files = Array.isArray(meta.files) ? meta.files : [];
+
+        const scoredFiles = files
+          .filter(f => f && f.name && !f.name.endsWith("_text.pdf") && !/\.xml$|\.sqlite$|\.torrent$|\.jpg$|\.png$/i.test(f.name))
+          .map(f => {
+            const name = String(f.name);
+            const lower = name.toLowerCase();
+            const size = Number(f.size || 0);
+            let ext = "OTHER";
+            let score = 0;
+
+            if (lower.endsWith(".pdf")) { ext = "PDF"; score += 70; }
+            else if (lower.endsWith(".epub")) { ext = "EPUB"; score += 65; }
+            else if (lower.endsWith(".html") || lower.endsWith(".htm")) { ext = "HTML"; score += 55; }
+            else if (lower.endsWith(".txt")) { ext = "TXT"; score += 45; }
+
+            if (f.source === "original") score += 25;
+            if (size >= 30000) score += 15;
+            if (size > 0 && size < 8000) score -= 35;
+
+            return {
+              name,
+              ext,
+              score,
+              url: `https://archive.org/download/${encodeURIComponent(iaId)}/${encodeURIComponent(name)}`
+            };
+          })
+          .filter(item => item.score > 20)
+          .sort((a, b) => b.score - a.score);
+
+        const bestFile = scoredFiles[0];
+        const pdfFile = scoredFiles.find(f => f.ext === "PDF");
+        const htmlOrTxtFile = scoredFiles.find(f => f.ext === "HTML" || f.ext === "TXT");
+
+        const formats = [
+          {
+            key: "flipbook",
+            label: "Interactive Reader",
+            url: `https://archive.org/embed/${encodeURIComponent(iaId)}`
+          }
+        ];
+
+        if (pdfFile) {
+          formats.push({
+            key: "pdf",
+            label: "Clean PDF View",
+            url: pdfFile.url
+          });
+        }
+
+        if (htmlOrTxtFile) {
+          formats.push({
+            key: "text",
+            label: `${htmlOrTxtFile.ext} Text View`,
+            url: htmlOrTxtFile.url
+          });
+        }
+
+        return {
+          bestDownloadUrl: bestFile ? bestFile.url : fallback.bestDownloadUrl,
+          bestFormatLabel: bestFile ? bestFile.ext : "PDF",
+          formats
+        };
+      } catch (_) {
+        return fallback;
+      }
     }
 
     function normalizeDoc(doc) {
@@ -285,6 +398,101 @@
       }
     }
 
+    async function openInAppReader(book, selectedIaId = null) {
+      const activeIaId = selectedIaId || book.iaId;
+      modalTitle.textContent = book.title;
+
+      if (!activeIaId) {
+        modalBody.innerHTML = `
+          <p style="color:#94a3b8;font-size:0.9rem;">No readable digital stream is available for this record yet.</p>
+          <p style="margin-top:8px;font-size:0.85rem;">${escapeHtml(book.summary)}</p>
+        `;
+        backdrop.classList.add("open");
+        return;
+      }
+
+      modalBody.innerHTML = `<p style="color:#94a3b8;font-size:0.9rem;padding:16px 0;">Preparing best readable format...</p>`;
+      backdrop.classList.add("open");
+
+      const info = await inspectItemFormats(activeIaId);
+      let currentFormat = info.formats[0];
+
+      const editionSelectHtml = book.iaIds && book.iaIds.length > 1
+        ? `<label style="font-size:0.78rem;color:#94a3b8;display:inline-flex;align-items:center;gap:6px;">
+            Copy:
+            <select id="editionSelect">
+              ${book.iaIds.map((id, idx) => `<option value="${escapeHtml(id)}" ${id === activeIaId ? "selected" : ""}>Edition ${idx + 1}${idx === 0 ? " (Best)" : ""}</option>`).join("")}
+            </select>
+          </label>`
+        : "";
+
+      modalBody.innerHTML = `
+        <div class="reader-toolbar">
+          <div class="format-tabs" id="formatTabs">
+            ${info.formats.map((f, i) => `<button type="button" data-fmt="${escapeHtml(f.key)}" class="${i === 0 ? "active" : ""}">${escapeHtml(f.label)}</button>`).join("")}
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            ${editionSelectHtml}
+            <button type="button" id="readerDownloadBtn" class="btn-read">Download Best (${escapeHtml(info.bestFormatLabel)})</button>
+          </div>
+        </div>
+        <iframe id="readerFrame" class="reader-frame" src="${currentFormat.url}" allowfullscreen title="${escapeHtml(book.title)}"></iframe>
+        <div class="reader-note">
+          <span>If current view looks unclear, switch format or copy above.</span>
+          <span>${escapeHtml(book.author)}</span>
+        </div>
+      `;
+
+      const frameEl = document.getElementById("readerFrame");
+      document.querySelectorAll("#formatTabs button").forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll("#formatTabs button").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const chosen = info.formats.find(f => f.key === btn.dataset.fmt);
+          if (chosen) {
+            currentFormat = chosen;
+            frameEl.src = chosen.url;
+          }
+        };
+      });
+
+      const editionSelect = document.getElementById("editionSelect");
+      if (editionSelect) {
+        editionSelect.onchange = () => openInAppReader(book, editionSelect.value);
+      }
+
+      document.getElementById("readerDownloadBtn").onclick = () => {
+        triggerFileDownload(info.bestDownloadUrl);
+      };
+    }
+
+    function triggerFileDownload(url) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "";
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    async function startDirectDownload(book, btnEl) {
+      if (!book.iaId) {
+        alert("Direct file download is not available for this book.");
+        return;
+      }
+      const originalText = btnEl.textContent;
+      btnEl.textContent = "Selecting Best...";
+      const info = await inspectItemFormats(book.iaId);
+      btnEl.textContent = originalText;
+
+      if (!info.bestDownloadUrl) {
+        alert("No valid downloadable file found for this book.");
+        return;
+      }
+      triggerFileDownload(info.bestDownloadUrl);
+    }
+
     function toggleSave(book) {
       if (state.library[book.id]) {
         delete state.library[book.id];
@@ -314,16 +522,12 @@
     }
 
     function openComments(book) {
-      const backdrop = document.getElementById("modalBackdrop");
-      const titleEl = document.getElementById("modalTitle");
-      const bodyEl = document.getElementById("modalBody");
       const list = state.comments[book.id] || [];
-
-      titleEl.textContent = `Comments — ${book.title}`;
-      bodyEl.innerHTML = `
+      modalTitle.textContent = `Comments — ${book.title}`;
+      modalBody.innerHTML = `
         <p style="font-size:0.85rem;color:#94a3b8;margin-bottom:8px;">${escapeHtml(book.summary)}</p>
         <textarea id="commentInput" placeholder="Write a note, review, or comment about this book..."></textarea>
-        <button id="postCommentBtn" class="btn-read">Post Comment</button>
+        <button id="postCommentBtn" class="btn-read" type="button">Post Comment</button>
         <div class="comment-list" id="commentList">
           ${list.length
             ? list.map(c => `<div class="comment-item">${escapeHtml(c)}</div>`).join("")
@@ -363,8 +567,8 @@
           <div class="book-title">${escapeHtml(book.title)}</div>
           <div class="book-meta">${escapeHtml(book.author)} • ${escapeHtml(book.qualityLabel)}</div>
           <div class="actions">
-            <a class="btn-read" href="${book.readUrl}" target="_blank" rel="noopener">Read</a>
-            <a href="${book.downloadUrl}" target="_blank" rel="noopener">Download</a>
+            <button class="btn-read" type="button">Read</button>
+            <button class="btn-download" type="button">Download Best</button>
             <button class="btn-summary-toggle" type="button">Summary</button>
             <button class="btn-save ${saved ? "saved" : ""}" type="button">${saved ? "Saved" : "+ Library"}</button>
           </div>
@@ -388,6 +592,10 @@
       card.querySelector(".btn-summary-toggle").onclick = () => {
         popupEl.classList.toggle("open");
       };
+
+      card.querySelector(".btn-read").onclick = () => openInAppReader(book);
+      const dlBtn = card.querySelector(".btn-download");
+      dlBtn.onclick = () => startDirectDownload(book, dlBtn);
 
       card.querySelector(".btn-save").onclick = () => toggleSave(book);
       card.querySelector(".like-btn").onclick = () => reactBook(book.id, "like");
@@ -421,7 +629,8 @@
     }
 
     document.getElementById("closeModal").onclick = () => {
-      document.getElementById("modalBackdrop").classList.remove("open");
+      modalBody.innerHTML = "";
+      backdrop.classList.remove("open");
     };
 
     document.getElementById("searchBtn").onclick = () => {
