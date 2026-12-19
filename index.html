@@ -132,12 +132,13 @@
     .dd-select{width:100%;font-size:.78rem;padding:6px 8px;background:var(--card-2);color:var(--text);border:1px solid var(--border);border-radius:7px}
     .dd-save-row{display:flex;gap:6px;align-items:center;margin-bottom:6px}
     .dd-page-input{width:92px;padding:6px 8px;border-radius:7px;font-size:.8rem;border:1px solid #334155;background:#0f131b;color:var(--text)}
-    .dd-save-btn{width:100%;background:rgba(34,197,94,.16)!important;border-color:rgba(34,197,94,.5)!important;color:#86efac!important;font-weight:700!important;padding:7px 10px!important;font-size:.79rem!important}
+    .quick-page-wrap{display:inline-flex;align-items:center;gap:4px;background:#11151f;border:1px solid #334155;border-radius:8px;padding:3px 7px;font-size:.73rem;color:#cbd5e1}
+    .quick-page-input{width:54px;background:transparent;border:none;outline:none;color:#86efac;font-size:.78rem;font-weight:700;text-align:center}
     .dd-save-hint{font-size:.71rem;color:var(--muted);margin-top:5px;line-height:1.35}
     .dd-save-msg{font-size:.73rem;color:#86efac;margin-top:5px;font-weight:600;display:none}
     .reader-action-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--card-2);border:1px solid var(--border);padding:7px 10px;border-radius:10px;margin-bottom:10px}
     .reader-active-info{font-size:.76rem;color:#cbd5e1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-    .reader-right-controls{display:flex;align-items:center;gap:7px;margin-left:auto;flex-shrink:0}
+    .reader-right-controls{display:flex;align-items:center;gap:7px;margin-left:auto;flex-shrink:0;flex-wrap:wrap}
     .fs-btn{font-size:.78rem;padding:6px 10px;border-color:#364257}
     .borrow-notice{background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fde68a;border-radius:9px;padding:8px 10px;font-size:.77rem;margin-bottom:10px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
     .reader-stage{position:relative;width:100%;border-radius:10px;overflow:hidden;background:#0b0d11}
@@ -297,15 +298,23 @@
 
     const IA_SORTS = ["downloads+desc", "week+desc", "month+desc"];
     const HOME_OL_TOPICS = ["classic", "fiction", "history", "science", "philosophy", "biography", "poetry", "adventure"];
+
+    function safeReadStorage(key) {
+      try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
+    }
+    function safeWriteStorage(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+    }
+
     const state = {
       view:"feed", category:"all", language:"all", country:"all", query:"",
       olOffset:0, olHasMore:true, iaPage:1, iaHasMore:true, gPage:1, gHasMore:true,
       iaSort:IA_SORTS[0], homeOlTopic:"classic", loading:false, hasMore:true,
       books:[], seenMergeKeys:new Map(), metrics:{},
-      userVotes:JSON.parse(localStorage.getItem("ob_user_votes") || "{}"),
-      library:JSON.parse(localStorage.getItem("ob_library") || "{}"),
-      bookmarks:JSON.parse(localStorage.getItem("ob_bookmarks") || "{}"),
-      comments:{}, activeReaderSessionId:0
+      userVotes:safeReadStorage("ob_user_votes"),
+      library:safeReadStorage("ob_library"),
+      bookmarks:safeReadStorage("ob_bookmarks"),
+      comments:{}, activeReaderSessionId:0, activeReaderCleanup:null
     };
 
     const grid = document.getElementById("bookGrid");
@@ -326,6 +335,13 @@
     const getCountryObj = c => COUNTRIES.find(x => x.code === c) || COUNTRIES[0];
     const getCatObj = k => CATEGORIES.find(c => c.key === k) || CATEGORIES[0];
     const escapeHtml = s => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+    function cleanupActiveReader() {
+      if (typeof state.activeReaderCleanup === "function") {
+        try { state.activeReaderCleanup(); } catch (_) {}
+        state.activeReaderCleanup = null;
+      }
+    }
 
     function initContactEmail() {
       footerEmailLink.textContent = CONTACT_EMAIL;
@@ -394,9 +410,12 @@
       const dd = document.getElementById("readerDropdown"), wrap = document.getElementById("readerMenuWrap"), btn = document.getElementById("readerMenuBtn");
       if (dd && dd.classList.contains("open") && wrap && !wrap.contains(e.target)) { dd.classList.remove("open"); if (btn) btn.classList.remove("open"); }
     });
+    window.addEventListener("pagehide", cleanupActiveReader);
 
     function closeAnyModal() {
-      exitReaderFullscreen(); state.activeReaderSessionId += 1;
+      cleanupActiveReader();
+      exitReaderFullscreen();
+      state.activeReaderSessionId += 1;
       modalBody.innerHTML = ""; modalBody.classList.remove("ig-body");
       modalBox.classList.remove("ig-modal", "explore-modal", "share-modal");
       backdrop.classList.remove("open", "ig-sheet-open"); document.body.style.overflow = "";
@@ -413,12 +432,35 @@
 
     function indexBookForSeo(book) {
       if (!book || !book.id || !book.title) return;
-      const gId = book.sources && book.sources.gutenberg && book.sources.gutenberg.editions && book.sources.gutenberg.editions[0] ? book.sources.gutenberg.editions[0].gId : null;
-      const iaId = book.sources && book.sources.archive && book.sources.archive.iaId ? book.sources.archive.iaId : null;
+      const gId = book.sources && book.sources.gutenberg && book.sources.gutenberg.editions && book.sources.gutenberg.editions[0]
+        ? Number(book.sources.gutenberg.editions[0].gId) || null : null;
+      const iaId = book.sources && book.sources.archive && book.sources.archive.iaId
+        ? String(book.sources.archive.iaId).trim() : null;
+      // Strict guard: sirf valid Archive ya Gutenberg source wali books hi SEO table mein bhejein
+      if (!iaId && !gId) return;
       fetch("/api/index-book", {
         method:"POST", headers:{ "Content-Type":"application/json" },
-        body:JSON.stringify({ slug:makeBookSlug(book), canonicalId:book.id, title:book.title, author:book.author || "", iaId, gId, coverUrl:book.coverUrl && !String(book.coverUrl).startsWith("data:") ? book.coverUrl : "", preferredSource:book.preferredSource || "archive" })
+        body:JSON.stringify({
+          slug:makeBookSlug(book), canonicalId:book.id, title:book.title, author:book.author || "",
+          iaId, gId, coverUrl:book.coverUrl && !String(book.coverUrl).startsWith("data:") ? book.coverUrl : "",
+          preferredSource:book.preferredSource || "archive"
+        })
       }).catch(() => {});
+    }
+
+    function warmUpSitemapBooks(list) {
+      try {
+        if (sessionStorage.getItem("ob_seo_warmed") === "1") return;
+        const valid = (list || []).filter(b =>
+          b && b.title && (
+            (b.sources && b.sources.archive && b.sources.archive.iaId) ||
+            (b.sources && b.sources.gutenberg && b.sources.gutenberg.editions && b.sources.gutenberg.editions[0])
+          )
+        ).slice(0, 3);
+        if (!valid.length) return;
+        sessionStorage.setItem("ob_seo_warmed", "1");
+        setTimeout(() => { valid.forEach((b, i) => setTimeout(() => indexBookForSeo(b), i * 800)); }, 3000);
+      } catch (_) {}
     }
 
     function getBookShareUrl(book) {
@@ -625,14 +667,31 @@
       if (!arc || !arc.iaId) return 0;
       let s = (arc.isPublicAccess ? 68 : 48) + Math.max(-25, Math.min(20, Math.round((scoreIaIdentifier(arc.iaId) - 50) * 0.6)));
       if (arc.coverUrl && arc.coverUrl !== FALLBACK_COVER) s += 8;
-      if (arc.iaIds && arc.iaIds.length > 1) s += 6;
+      if (Array.isArray(arc.iaIds) && arc.iaIds.length > 1) s += 6;
       if (arc.downloads > 0) s += Math.min(14, Math.floor(Math.log10(arc.downloads + 1) * 3));
       if (["medical","ayurveda","science","physics_math","tech","history"].includes(cat)) s += 14;
       return Math.round(s);
     }
 
+    function sanitizeArchiveSource(arc) {
+      if (!arc || typeof arc !== "object") return null;
+      const list = [...new Set([...(Array.isArray(arc.iaIds) ? arc.iaIds : []), arc.iaId].map(x => String(x || "").trim()).filter(Boolean))];
+      if (!list.length) return null;
+      return {
+        olKey:arc.olKey || null,
+        iaIds:list,
+        iaId:list[0],
+        coverId:arc.coverId || null,
+        coverUrl:arc.coverUrl || ("https://archive.org/services/img/" + encodeURIComponent(list[0])),
+        directCoverUrl:arc.directCoverUrl || arc.coverUrl || ("https://archive.org/services/img/" + encodeURIComponent(list[0])),
+        downloads:Number(arc.downloads || 0),
+        isPublicAccess:Boolean(arc.isPublicAccess)
+      };
+    }
+
     function normalizeOpenLibraryDoc(doc, idx) {
-      const uniqueIa = [...new Set((Array.isArray(doc.ia) ? doc.ia : []).filter(Boolean))].map(id => ({ id, score:scoreIaIdentifier(id) })).sort((a, b) => b.score - a.score).map(x => x.id);
+      const uniqueIa = [...new Set((Array.isArray(doc.ia) ? doc.ia : []).map(x => String(x || "").trim()).filter(Boolean))]
+        .map(id => ({ id, score:scoreIaIdentifier(id) })).sort((a, b) => b.score - a.score).map(x => x.id);
       const bestIaId = uniqueIa[0] || null; if (!bestIaId) return null;
       const id = doc.key || (doc.cover_edition_key ? "/books/" + doc.cover_edition_key : null) || ("ol-" + state.olOffset + "-" + idx);
       const title = doc.title || "Untitled Open Book", author = (doc.author_name && doc.author_name[0]) || "Unknown Author";
@@ -642,7 +701,7 @@
       const directCoverUrl = coverId ? "https://covers.openlibrary.org/b/id/" + coverId + "-M.jpg?default=false" : coverUrl;
       const category = state.category !== "all" ? state.category : detectCategory(title + " " + subjects);
       const summary = subjects ? "Subjects: " + subjects + " (" + (doc.first_publish_year || "Archive") + ")" : "Open Library + Archive edition (" + (doc.first_publish_year || "Archive") + ").";
-      return { id, mergeKey:makeMergeKey(title, author, id), title, author, category, langs, summary, coverUrl, directCoverUrl, sources:{ archive:{ olKey:doc.key || null, iaIds:uniqueIa, iaId:bestIaId, coverId, coverUrl, directCoverUrl, downloads:0, isPublicAccess:doc.ebook_access === "public" || Boolean(doc.public_scan_b) }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
+      return { id, mergeKey:makeMergeKey(title, author, id), title, author, category, langs, summary, coverUrl, directCoverUrl, sources:{ archive:sanitizeArchiveSource({ olKey:doc.key || null, iaIds:uniqueIa, iaId:bestIaId, coverId, coverUrl, directCoverUrl, downloads:0, isPublicAccess:doc.ebook_access === "public" || Boolean(doc.public_scan_b) }), gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
     }
     function normalizeArchiveDirectDoc(iaDoc) {
       const iaId = String(iaDoc.identifier || "").trim(); if (!iaId) return null;
@@ -655,7 +714,7 @@
       const category = state.category !== "all" ? state.category : detectCategory(title + " " + subj);
       const coverUrl = "https://archive.org/services/img/" + encodeURIComponent(iaId);
       const summary = (subj ? "Archive.org • " + subj : "Internet Archive Edition") + (langStr ? " [" + langStr + "]" : "") + (iaDoc.year ? " (" + iaDoc.year + ")" : "");
-      return { id:"archive:" + iaId, mergeKey:makeMergeKey(title, author, iaId), title, author, category, langs, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:{ olKey:null, iaIds:[iaId], iaId, coverId:null, coverUrl, directCoverUrl:coverUrl, downloads:Number(iaDoc.downloads || 0), isPublicAccess:true }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
+      return { id:"archive:" + iaId, mergeKey:makeMergeKey(title, author, iaId), title, author, category, langs, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:sanitizeArchiveSource({ olKey:null, iaIds:[iaId], iaId, coverId:null, coverUrl, directCoverUrl:coverUrl, downloads:Number(iaDoc.downloads || 0), isPublicAccess:true }), gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
     }
     function normalizeGutenbergBook(gBook) {
       const fmts = extractGutenbergFormats(gBook.formats); if (!fmts.htmlUrl && !fmts.epubUrl && !fmts.txtUrl) return null;
@@ -671,17 +730,19 @@
 
     function evaluateBookQuality(book) {
       if (!book.sources) book.sources = { archive:null, gutenberg:null };
+      book.sources.archive = sanitizeArchiveSource(book.sources.archive);
       if (!book.altChecked) book.altChecked = { archive:Boolean(book.sources.archive), gutenberg:Boolean(book.sources.gutenberg) };
-      const gEds = book.sources.gutenberg && book.sources.gutenberg.editions ? book.sources.gutenberg.editions : [];
+      const gEds = book.sources.gutenberg && Array.isArray(book.sources.gutenberg.editions) ? book.sources.gutenberg.editions : [];
       const bestG = gEds.length ? gEds.reduce((b, c) => scoreGutenbergEdition(c, book.category) > scoreGutenbergEdition(b, book.category) ? c : b, gEds[0]) : null;
       const gScore = bestG ? scoreGutenbergEdition(bestG, book.category) : 0;
       const aScore = book.sources.archive ? scoreArchiveSource(book.sources.archive, book.category) : 0;
       book.gScore = gScore; book.aScore = aScore;
       book.qualityScore = Math.max(gScore, aScore) + (gScore > 0 && aScore > 0 ? 12 : 0);
       book.preferredSource = (gScore >= aScore && gScore > 0) ? "gutenberg" : "archive";
-      if (book.coverUrl === FALLBACK_COVER) {
+      if (!book.coverUrl || book.coverUrl === FALLBACK_COVER) {
         if (bestG && bestG.coverUrl) { book.coverUrl = bestG.coverUrl; book.directCoverUrl = bestG.coverUrl; }
         else if (book.sources.archive && book.sources.archive.coverUrl && book.sources.archive.coverUrl !== FALLBACK_COVER) { book.coverUrl = book.sources.archive.coverUrl; book.directCoverUrl = book.sources.archive.directCoverUrl; }
+        else { book.coverUrl = FALLBACK_COVER; book.directCoverUrl = FALLBACK_COVER; }
       }
       return book;
     }
@@ -690,17 +751,24 @@
       if (Array.isArray(incoming.langs) && incoming.langs.length) {
         existing.langs = [...new Set([...(existing.langs || []), ...incoming.langs])];
       }
-      if (incoming.sources && incoming.sources.archive) {
-        if (!existing.sources.archive) existing.sources.archive = incoming.sources.archive;
+      const incArc = incoming.sources ? sanitizeArchiveSource(incoming.sources.archive) : null;
+      if (incArc) {
+        if (!existing.sources.archive) existing.sources.archive = incArc;
         else {
-          const mergedIa = [...new Set([...existing.sources.archive.iaIds, ...incoming.sources.archive.iaIds])].map(id => ({ id, score:scoreIaIdentifier(id) })).sort((a, b) => b.score - a.score).map(x => x.id);
-          existing.sources.archive.iaIds = mergedIa; existing.sources.archive.iaId = mergedIa[0] || existing.sources.archive.iaId;
-          if (incoming.sources.archive.downloads > (existing.sources.archive.downloads || 0)) existing.sources.archive.downloads = incoming.sources.archive.downloads;
-          if (incoming.sources.archive.isPublicAccess) existing.sources.archive.isPublicAccess = true;
+          const exArc = sanitizeArchiveSource(existing.sources.archive);
+          const mergedIa = [...new Set([...(exArc ? exArc.iaIds : []), ...incArc.iaIds])]
+            .map(id => ({ id, score:scoreIaIdentifier(id) })).sort((a, b) => b.score - a.score).map(x => x.id);
+          existing.sources.archive = sanitizeArchiveSource({
+            ...(exArc || incArc),
+            iaIds:mergedIa,
+            iaId:mergedIa[0],
+            downloads:Math.max(Number((exArc && exArc.downloads) || 0), Number(incArc.downloads || 0)),
+            isPublicAccess:Boolean((exArc && exArc.isPublicAccess) || incArc.isPublicAccess)
+          });
         }
         existing.altChecked.archive = true;
       }
-      if (incoming.sources && incoming.sources.gutenberg && incoming.sources.gutenberg.editions.length) {
+      if (incoming.sources && incoming.sources.gutenberg && Array.isArray(incoming.sources.gutenberg.editions) && incoming.sources.gutenberg.editions.length) {
         if (!existing.sources.gutenberg) existing.sources.gutenberg = { editions:[...incoming.sources.gutenberg.editions] };
         else {
           const seen = new Set(existing.sources.gutenberg.editions.map(e => e.gId));
@@ -708,7 +776,7 @@
         }
         existing.altChecked.gutenberg = true;
       }
-      if ((existing.id.startsWith("gutenberg:") || existing.id.startsWith("archive:")) && incoming.sources && incoming.sources.archive && incoming.sources.archive.olKey) existing.id = incoming.sources.archive.olKey;
+      if ((existing.id.startsWith("gutenberg:") || existing.id.startsWith("archive:")) && incArc && incArc.olKey) existing.id = incArc.olKey;
       return evaluateBookQuality(existing);
     }
 
@@ -762,8 +830,11 @@
     }
     function getBookmarkLabel(bm) {
       if (!bm) return "";
-      if (bm.source === "gutenberg") { const pct = Math.round((bm.scrollPct || 0) * 100); return pct > 0 ? "Resume • " + pct + "%" : "Resume • Gutenberg"; }
-      return (bm.page && Number(bm.page) > 0) ? "Resume • Page " + Number(bm.page) : "Resume • Saved";
+      if (bm.source === "gutenberg") {
+        const pct = Math.round((bm.scrollPct || 0) * 100);
+        return pct > 0 ? "Resume • " + pct + "%" : "Reading • Gutenberg";
+      }
+      return (bm.page && Number(bm.page) > 0) ? "Resume • Page " + Number(bm.page) : "Reading • Saved";
     }
 
     function updateSingleCardDom(book) {
@@ -901,6 +972,7 @@
         if (reset) {
           state.seenMergeKeys.clear(); mergedBatch.forEach(b => state.seenMergeKeys.set(b.mergeKey, b));
           await fetchMetricsForBooks(mergedBatch); state.books = sortBooks(mergedBatch); grid.innerHTML = ""; renderBooks(state.books, true);
+          warmUpSitemapBooks(state.books);
         } else {
           const brandNew = [];
           mergedBatch.forEach(b => { if (state.seenMergeKeys.has(b.mergeKey)) { const ex = state.seenMergeKeys.get(b.mergeKey); mergeBookInto(ex, b); updateSingleCardDom(ex); } else { state.seenMergeKeys.set(b.mergeKey, b); brandNew.push(b); } });
@@ -917,10 +989,12 @@
     }
 
     async function inspectArchiveItem(iaId) {
-      const detailsUrl = "https://archive.org/details/" + encodeURIComponent(iaId);
-      const fallback = { iaId, detailsUrl, isBorrowRestricted:false, bestDownloadUrl:"https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(iaId) + ".pdf", bestFormatLabel:"PDF", formats:[{ key:"flipbook", label:"Interactive Reader", url:"https://archive.org/embed/" + encodeURIComponent(iaId) }] };
+      const cleanId = String(iaId || "").trim();
+      if (!cleanId) return null;
+      const detailsUrl = "https://archive.org/details/" + encodeURIComponent(cleanId);
+      const fallback = { iaId:cleanId, detailsUrl, isBorrowRestricted:false, bestDownloadUrl:"https://archive.org/download/" + encodeURIComponent(cleanId) + "/" + encodeURIComponent(cleanId) + ".pdf", bestFormatLabel:"PDF", formats:[{ key:"flipbook", label:"Interactive Reader", url:"https://archive.org/embed/" + encodeURIComponent(cleanId) }] };
       try {
-        const meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(iaId), 7000);
+        const meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(cleanId), 7000);
         const files = Array.isArray(meta.files) ? meta.files : [], md = meta.metadata || {};
         const colStr = Array.isArray(md.collection) ? md.collection.join(" ").toLowerCase() : String(md.collection || "").toLowerCase();
         const restricted = Boolean(md["access-restricted-item"] === "true" || md["access-restricted-item"] === true || /inlibrary|printdisabled|lending/.test(colStr));
@@ -929,22 +1003,29 @@
           let ext = "OTHER", score = 0;
           if (low.endsWith(".pdf")) { ext = "PDF"; score += 70; } else if (low.endsWith(".epub")) { ext = "EPUB"; score += 65; } else if (low.endsWith(".html") || low.endsWith(".htm")) { ext = "HTML"; score += 55; } else if (low.endsWith(".txt")) { ext = "TXT"; score += 45; }
           if (f.source === "original") score += 25; if (size >= 30000) score += 15; if (size > 0 && size < 8000) score -= 35; if (priv) score -= 100;
-          return { name, ext, score, priv, url:"https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(name) };
+          return { name, ext, score, priv, url:"https://archive.org/download/" + encodeURIComponent(cleanId) + "/" + encodeURIComponent(name) };
         }).filter(i => i.score > 20 && !i.priv).sort((a, b) => b.score - a.score);
         const bestFile = scored[0] || null, pdfFile = scored.find(f => f.ext === "PDF"), txtFile = scored.find(f => f.ext === "HTML" || f.ext === "TXT");
-        const formats = [{ key:"flipbook", label:"Interactive Reader", url:"https://archive.org/embed/" + encodeURIComponent(iaId) }];
+        const formats = [{ key:"flipbook", label:"Interactive Reader", url:"https://archive.org/embed/" + encodeURIComponent(cleanId) }];
         if (pdfFile) formats.push({ key:"pdf", label:"Clean PDF View", url:pdfFile.url });
         if (txtFile) formats.push({ key:"text", label:txtFile.ext + " Text View", url:txtFile.url });
-        return { iaId, detailsUrl, isBorrowRestricted:restricted && !bestFile, bestDownloadUrl:bestFile ? bestFile.url : null, bestFormatLabel:bestFile ? bestFile.ext : "PDF", formats };
+        return { iaId:cleanId, detailsUrl, isBorrowRestricted:restricted && !bestFile, bestDownloadUrl:bestFile ? bestFile.url : null, bestFormatLabel:bestFile ? bestFile.ext : "PDF", formats };
       } catch (_) { return fallback; }
     }
 
     async function findBestOpenArchiveEdition(book, preferredIaId = null) {
-      const arc = book.sources && book.sources.archive; if (!arc) return null;
-      if (preferredIaId) return inspectArchiveItem(preferredIaId);
-      const candidates = Array.isArray(arc.iaIds) && arc.iaIds.length ? arc.iaIds.slice(0, 4) : (arc.iaId ? [arc.iaId] : []);
+      const arc = book && book.sources ? sanitizeArchiveSource(book.sources.archive) : null;
+      if (!arc) return null;
+      book.sources.archive = arc;
+      if (preferredIaId && String(preferredIaId).trim()) return inspectArchiveItem(preferredIaId);
+      const candidates = arc.iaIds.slice(0, 4);
       let first = null;
-      for (const cid of candidates) { const info = await inspectArchiveItem(cid); if (!first) first = info; if (!info.isBorrowRestricted) return info; }
+      for (const cid of candidates) {
+        const info = await inspectArchiveItem(cid);
+        if (!info) continue;
+        if (!first) first = info;
+        if (!info.isBorrowRestricted) return info;
+      }
       return first;
     }
 
@@ -967,7 +1048,10 @@
           (data && data.response && Array.isArray(data.response.docs) ? data.response.docs : []).map(normalizeArchiveDirectDoc).filter(a => a && titlesCloselyMatch(book.title, a.title)).forEach(m => { mergeBookInto(book, m); updated = true; });
         } catch (_) {}
       }
-      if (updated) updateSingleCardDom(book);
+      if (updated) {
+        if (state.library[book.id]) { state.library[book.id] = book; safeWriteStorage("ob_library", state.library); }
+        updateSingleCardDom(book);
+      }
       return updated;
     }
 
@@ -979,11 +1063,28 @@
         }).catch(() => {});
     }
 
-    function saveManualProgress(book, progress) {
-      state.library[book.id] = book; localStorage.setItem("ob_library", JSON.stringify(state.library)); updateLibCount();
-      state.bookmarks[book.id] = { source:progress.source, editionId:progress.editionId, formatKey:progress.formatKey, page:progress.page || 0, scrollY:progress.scrollY || 0, scrollPct:progress.scrollPct || 0, savedAt:Date.now() };
-      localStorage.setItem("ob_bookmarks", JSON.stringify(state.bookmarks)); updateSingleCardDom(book);
-      if (state.view === "library") renderLibrary();
+    // Automatic local save to Library + last page / scroll position
+    function autoSaveReadingProgress(book, progress, refreshLibView = false) {
+      if (!book || !book.id) return;
+      const prev = state.bookmarks[book.id] || {};
+      const sameCopy = prev.source === progress.source && String(prev.editionId || "") === String(progress.editionId || "");
+      const mergedBm = {
+        source:progress.source || prev.source || "archive",
+        editionId:progress.editionId !== undefined ? progress.editionId : (prev.editionId || null),
+        formatKey:progress.formatKey || prev.formatKey || "",
+        page:progress.page !== undefined ? Number(progress.page || 0) : (sameCopy ? Number(prev.page || 0) : 0),
+        scrollY:progress.scrollY !== undefined ? Number(progress.scrollY || 0) : (sameCopy ? Number(prev.scrollY || 0) : 0),
+        scrollPct:progress.scrollPct !== undefined ? Number(progress.scrollPct || 0) : (sameCopy ? Number(prev.scrollPct || 0) : 0),
+        savedAt:Date.now()
+      };
+      state.library[book.id] = book;
+      state.bookmarks[book.id] = mergedBm;
+      safeWriteStorage("ob_library", state.library);
+      safeWriteStorage("ob_bookmarks", state.bookmarks);
+      updateLibCount();
+      updateSingleCardDom(book);
+      if (refreshLibView && state.view === "library") renderLibrary();
+      return mergedBm;
     }
 
     function buildSourceTabsInnerHtml(book, activeSource, checkingAlt) {
@@ -1005,7 +1106,17 @@
       return baseUrl;
     }
 
+    function refreshReaderActiveInfo(formatLabel, copyLabel, bookId) {
+      const infoEl = document.getElementById("readerActiveInfo");
+      if (!infoEl) return;
+      const chip = getBookmarkLabel(state.bookmarks[bookId]);
+      infoEl.innerHTML = '<span>' + escapeHtml((formatLabel || "Reader") + " • " + copyLabel) + '</span>' +
+        (chip ? '<span class="resume-chip">Auto-saved: ' + escapeHtml(chip.replace(/^Resume • |^Reading • /, "")) + '</span>' : '');
+    }
+
     async function openInAppReader(book, opts = {}) {
+      cleanupActiveReader();
+      evaluateBookQuality(book);
       if (!opts.isSwitch) recordReadOnDemand(book);
       const sessionId = ++state.activeReaderSessionId;
       modalBody.classList.remove("ig-body"); modalBox.classList.remove("ig-modal", "explore-modal", "share-modal");
@@ -1017,11 +1128,11 @@
       let activeSource = opts.source || null;
       if (!activeSource && useSavedBm) { if (savedBm.source === "gutenberg" && hasG) activeSource = "gutenberg"; else if (savedBm.source === "archive" && hasA) activeSource = "archive"; }
       if (!activeSource) activeSource = (book.preferredSource === "gutenberg" && hasG) ? "gutenberg" : (hasA ? "archive" : (hasG ? "gutenberg" : null));
-      if (!activeSource) { modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;">No readable digital stream available.</p>'; return; }
+      if (!activeSource) { modalBody.innerHTML = '<p style="color:#94a3b8;font-size:0.9rem;">No readable digital stream available for this edition.</p>'; return; }
 
       const needsAltCheck = (!book.altChecked || !book.altChecked.gutenberg || !book.altChecked.archive);
       let formats = [], currentFormat = null, editionOptionsHtml = "", activeEditionId = null, externalPageUrl = "", externalPageLabel = "", downloadBtnHtml = "", borrowBannerHtml = "", currentCopyLabel = "";
-      const resumePage = (useSavedBm && savedBm.source === "archive" && savedBm.page) ? Number(savedBm.page) : 0;
+      let resumePage = (useSavedBm && savedBm.source === "archive" && savedBm.page) ? Number(savedBm.page) : 0;
 
       if (activeSource === "gutenberg") {
         const eds = book.sources.gutenberg.editions;
@@ -1041,8 +1152,15 @@
         const targetIa = opts.editionId || (useSavedBm && savedBm.source === "archive" ? savedBm.editionId : null);
         const info = await findBestOpenArchiveEdition(book, targetIa);
         if (state.activeReaderSessionId !== sessionId) return;
-        activeEditionId = info.iaId; const iaIds = book.sources.archive.iaIds || [info.iaId];
-        currentCopyLabel = "Archive Copy " + (Math.max(0, iaIds.indexOf(info.iaId)) + 1); formats = info.formats;
+        if (!info || !info.iaId) {
+          modalBody.innerHTML = '<div class="source-switcher"><div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div></div><p style="color:#fca5a5;font-size:0.9rem;padding:18px 0;">Archive copy load nahi ho saki. Doosra source ya edition try karein.</p>';
+          wireSourceTabs(book, sessionId);
+          return;
+        }
+        activeEditionId = info.iaId;
+        const iaIds = (book.sources.archive && Array.isArray(book.sources.archive.iaIds) && book.sources.archive.iaIds.length) ? book.sources.archive.iaIds : [info.iaId];
+        currentCopyLabel = "Archive Copy " + (Math.max(0, iaIds.indexOf(info.iaId)) + 1);
+        formats = info.formats;
         currentFormat = formats.find(f => f.key === (opts.formatKey || (useSavedBm ? savedBm.formatKey : null))) || (info.isBorrowRestricted && formats.find(f => f.key === "pdf")) || formats[0];
         externalPageUrl = info.detailsUrl; externalPageLabel = "Archive Page ↗";
         downloadBtnHtml = info.bestDownloadUrl ? '<button type="button" id="readerDownloadBtn" class="btn-read" data-dl="' + escapeHtml(info.bestDownloadUrl) + '">Download (' + escapeHtml(info.bestFormatLabel) + ')</button>' : '<a class="btn-link btn-read" href="' + escapeHtml(info.detailsUrl) + '" target="_blank" rel="noopener">Archive Page</a>';
@@ -1050,34 +1168,118 @@
         if (iaIds.length > 1) editionOptionsHtml = iaIds.map((id, i) => '<option value="' + escapeHtml(id) + '"' + (id === info.iaId ? ' selected' : '') + '>Archive Copy ' + (i + 1) + (i === 0 ? ' (Best)' : '') + '</option>').join("");
       }
 
+      // Immediately auto-save book to My Library locally as soon as user starts reading
+      autoSaveReadingProgress(book, {
+        source:activeSource,
+        editionId:activeEditionId,
+        formatKey:currentFormat ? currentFormat.key : "",
+        page:activeSource === "archive" ? resumePage : 0
+      }, true);
+
       const initialUrl = currentFormat ? (activeSource === "archive" ? applyPageToUrl(currentFormat.key, currentFormat.url, resumePage) : currentFormat.url) : "";
       const copyHtml = editionOptionsHtml ? '<div class="dd-section"><span class="dd-label">Change Copy / Edition</span><select id="ddEditionSelect" class="dd-select">' + editionOptionsHtml + '</select></div>' : "";
-      const saveHtml = activeSource === "gutenberg"
-        ? '<div class="dd-section"><span class="dd-label">Save Reading Position</span><button type="button" id="ddSaveProgressBtn" class="dd-save-btn">Save Position to Library</button><div class="dd-save-hint">Auto-save OFF hai. Save dabane par kitab Library me save hogi aur agli baar wahin se khulegi.</div><div class="dd-save-msg" id="ddSaveMsg"></div></div>'
-        : '<div class="dd-section"><span class="dd-label">Save Page to Library</span><div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;color:#cbd5e1;">Page #:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /></div><button type="button" id="ddSaveProgressBtn" class="dd-save-btn">Save Page &amp; Add to Library</button><div class="dd-save-hint">Auto-save OFF hai. Reader me niche dikh raha page number dalein aur Save dabayein.</div><div class="dd-save-msg" id="ddSaveMsg"></div></div>';
-      const activeChip = getBookmarkLabel(state.bookmarks[book.id]);
+      const autoSaveSectionHtml = activeSource === "gutenberg"
+        ? '<div class="dd-section"><span class="dd-label">Auto-Save Active ✓</span><div class="dd-save-hint">Ye book automatically My Library mein save ho chuki hai. Aap jahan tak scroll karenge, position khud save hoti rahegi.</div></div>'
+        : '<div class="dd-section"><span class="dd-label">Auto-Save Page ✓</span><div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;color:#cbd5e1;">Last Page:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /></div><div class="dd-save-hint">Book Library mein auto-save hai. Page number dalte hi turant save hoga aur agli baar direct wahi page khulega.</div><div class="dd-save-msg" id="ddSaveMsg"></div></div>';
+      const quickPageHtml = activeSource === "archive"
+        ? '<label class="quick-page-wrap" title="Last page auto-save">Pg <input type="number" id="quickPageInput" class="quick-page-input" min="1" placeholder="#" value="' + (resumePage > 0 ? resumePage : "") + '" /></label>'
+        : '';
 
       modalBody.innerHTML =
         '<div class="source-switcher"><div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, activeSource, needsAltCheck) + '</div>' +
-          '<div class="menu-anchor" id="readerMenuWrap"><button type="button" id="readerMenuBtn" class="menu-box-btn" aria-label="Reader Settings" title="Format, Copy &amp; Save Progress">☰</button>' +
+          '<div class="menu-anchor" id="readerMenuWrap"><button type="button" id="readerMenuBtn" class="menu-box-btn" aria-label="Reader Settings" title="Format, Copy &amp; Auto-Save">☰</button>' +
             '<div class="reader-dropdown" id="readerDropdown"><div class="dd-section"><span class="dd-label">View Format</span><div class="dd-list" id="ddFormatList">' +
               formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (currentFormat && f.key === currentFormat.key ? 'active' : '') + '">' + escapeHtml(f.label) + '</button>').join("") +
               '<a class="btn-link" href="' + escapeHtml(externalPageUrl) + '" target="_blank" rel="noopener">' + escapeHtml(externalPageLabel) + '</a>' +
-            '</div></div>' + copyHtml + saveHtml + '</div></div></div>' +
+            '</div></div>' + copyHtml + autoSaveSectionHtml + '</div></div></div>' +
         borrowBannerHtml +
-        '<div class="reader-action-row"><div class="reader-active-info" id="readerActiveInfo"><span>' + escapeHtml((currentFormat ? currentFormat.label : "Download Only") + " • " + currentCopyLabel) + '</span>' + (activeChip ? '<span class="resume-chip">' + escapeHtml(activeChip) + '</span>' : '') + '</div>' +
-          '<div class="reader-right-controls"><button type="button" id="readerShareBtn" title="Share this book">' + PAPER_PLANE_SVG + '</button><button type="button" id="readerFsBtn" class="fs-btn" title="Read in Full Screen">⛶ Full Screen</button>' + downloadBtnHtml + '</div></div>' +
+        '<div class="reader-action-row"><div class="reader-active-info" id="readerActiveInfo"></div>' +
+          '<div class="reader-right-controls">' + quickPageHtml + '<button type="button" id="readerShareBtn" title="Share this book">' + PAPER_PLANE_SVG + '</button><button type="button" id="readerFsBtn" class="fs-btn" title="Read in Full Screen">⛶ Full Screen</button>' + downloadBtnHtml + '</div></div>' +
         '<div class="reader-stage" id="readerStage"><button type="button" id="exitFsBtn" class="exit-fs-btn">✕ Exit Full Screen</button>' +
           (initialUrl ? '<iframe id="readerFrame" class="reader-frame" ' + (activeSource === "gutenberg" ? 'sandbox="allow-same-origin"' : 'allowfullscreen') + ' src="' + initialUrl + '" title="' + escapeHtml(book.title) + '"></iframe>' : '<p style="color:#94a3b8;padding:18px;">Use Download above to open this file.</p>') +
-        '</div><div class="reader-note"><span>Use ☰ above Download for Format, Copy &amp; Manual Save.</span><span>' + escapeHtml(book.author) + '</span></div>';
+        '</div><div class="reader-note"><span>Auto-saved in My Library — agli baar direct wahin se Resume karein.</span><span>' + escapeHtml(book.author) + '</span></div>';
 
+      refreshReaderActiveInfo(currentFormat ? currentFormat.label : "Download Only", currentCopyLabel, book.id);
       wireSourceTabs(book, sessionId);
       const frameEl = document.getElementById("readerFrame"), menuBtn = document.getElementById("readerMenuBtn"), dropdown = document.getElementById("readerDropdown");
 
-      if (frameEl && activeSource === "gutenberg" && useSavedBm && savedBm.source === "gutenberg" && (savedBm.scrollPct > 0 || savedBm.scrollY > 0)) {
-        frameEl.addEventListener("load", () => {
-          try { const cw = frameEl.contentWindow, maxS = Math.max(0, (cw.document.documentElement.scrollHeight || 0) - cw.innerHeight); setTimeout(() => { try { cw.scrollTo(0, savedBm.scrollPct > 0 ? Math.round(maxS * savedBm.scrollPct) : Number(savedBm.scrollY || 0)); } catch (_) {} }, 120); } catch (_) {}
-        }, { once:true });
+      // Gutenberg: restore scroll + continuous debounced auto-save
+      if (frameEl && activeSource === "gutenberg") {
+        let scrollTimer = null;
+        const captureGutenbergScroll = () => {
+          try {
+            const cw = frameEl.contentWindow;
+            if (!cw || !cw.document || !cw.document.documentElement) return;
+            const maxS = Math.max(1, (cw.document.documentElement.scrollHeight || 0) - cw.innerHeight);
+            const scrollY = Math.max(0, Math.round(cw.scrollY || cw.document.documentElement.scrollTop || 0));
+            const scrollPct = Math.min(1, Math.max(0, scrollY / maxS));
+            autoSaveReadingProgress(book, {
+              source:"gutenberg", editionId:activeEditionId,
+              formatKey:currentFormat ? currentFormat.key : "",
+              scrollY, scrollPct
+            }, false);
+            refreshReaderActiveInfo(currentFormat ? currentFormat.label : "Reader", currentCopyLabel, book.id);
+          } catch (_) {}
+        };
+
+        const bindGutenbergFrame = () => {
+          try {
+            const cw = frameEl.contentWindow;
+            if (!cw) return;
+            if (useSavedBm && savedBm && savedBm.source === "gutenberg" && (savedBm.scrollPct > 0 || savedBm.scrollY > 0)) {
+              const maxS = Math.max(0, (cw.document.documentElement.scrollHeight || 0) - cw.innerHeight);
+              setTimeout(() => { try { cw.scrollTo(0, savedBm.scrollPct > 0 ? Math.round(maxS * savedBm.scrollPct) : Number(savedBm.scrollY || 0)); } catch (_) {} }, 120);
+            }
+            const onScroll = () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(captureGutenbergScroll, 400); };
+            cw.addEventListener("scroll", onScroll, { passive:true });
+          } catch (_) {}
+        };
+        frameEl.addEventListener("load", bindGutenbergFrame);
+        state.activeReaderCleanup = () => { clearTimeout(scrollTimer); captureGutenbergScroll(); };
+      }
+
+      // Archive: auto-save page on quick input / menu input / postMessage from archive.org
+      if (activeSource === "archive") {
+        let pageTimer = null;
+        const quickInp = document.getElementById("quickPageInput");
+        const ddInp = document.getElementById("ddPageInput");
+        const msgEl = document.getElementById("ddSaveMsg");
+
+        const syncArchivePage = (val, jumpIframe = false) => {
+          const p = Math.max(0, parseInt(val, 10) || 0);
+          resumePage = p;
+          if (quickInp && document.activeElement !== quickInp) quickInp.value = p > 0 ? p : "";
+          if (ddInp && document.activeElement !== ddInp) ddInp.value = p > 0 ? p : "";
+          autoSaveReadingProgress(book, {
+            source:"archive", editionId:activeEditionId,
+            formatKey:currentFormat ? currentFormat.key : "", page:p
+          }, false);
+          refreshReaderActiveInfo(currentFormat ? currentFormat.label : "Reader", currentCopyLabel, book.id);
+          if (msgEl && p > 0) { msgEl.textContent = "Page " + p + " auto-saved!"; msgEl.style.display = "block"; }
+          if (jumpIframe && frameEl && currentFormat && p > 0) {
+            frameEl.src = applyPageToUrl(currentFormat.key, currentFormat.url, p);
+          }
+        };
+
+        const wirePageInput = el => {
+          if (!el) return;
+          el.addEventListener("input", () => { clearTimeout(pageTimer); pageTimer = setTimeout(() => syncArchivePage(el.value, false), 350); });
+          el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(pageTimer); syncArchivePage(el.value, true); } });
+        };
+        wirePageInput(quickInp);
+        wirePageInput(ddInp);
+
+        const onArchiveMsg = e => {
+          if (e.origin !== "https://archive.org" || state.activeReaderSessionId !== sessionId) return;
+          try {
+            const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
+            const rawP = d && (d.page || d.pageNum || d.currentPage || (d.detail && d.detail.page));
+            const num = parseInt(rawP, 10);
+            if (num > 0 && num !== resumePage) syncArchivePage(num, false);
+          } catch (_) {}
+        };
+        window.addEventListener("message", onArchiveMsg);
+        state.activeReaderCleanup = () => { clearTimeout(pageTimer); window.removeEventListener("message", onArchiveMsg); };
       }
 
       menuBtn.onclick = e => { e.stopPropagation(); const open = !dropdown.classList.contains("open"); dropdown.classList.toggle("open", open); menuBtn.classList.toggle("open", open); };
@@ -1085,27 +1287,13 @@
         btn.onclick = () => {
           const chosen = formats.find(f => f.key === btn.dataset.fmt); if (!chosen) return;
           currentFormat = chosen; document.querySelectorAll("#ddFormatList button[data-fmt]").forEach(b => b.classList.remove("active")); btn.classList.add("active");
-          const pInput = document.getElementById("ddPageInput");
-          if (frameEl) frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, pInput ? Number(pInput.value || 0) : 0) : chosen.url;
-          const chip = getBookmarkLabel(state.bookmarks[book.id]), infoEl = document.getElementById("readerActiveInfo");
-          if (infoEl) infoEl.innerHTML = '<span>' + escapeHtml(chosen.label + " • " + currentCopyLabel) + '</span>' + (chip ? '<span class="resume-chip">' + escapeHtml(chip) + '</span>' : '');
+          autoSaveReadingProgress(book, { source:activeSource, editionId:activeEditionId, formatKey:chosen.key }, false);
+          if (frameEl) frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, resumePage) : chosen.url;
+          refreshReaderActiveInfo(chosen.label, currentCopyLabel, book.id);
           dropdown.classList.remove("open"); menuBtn.classList.remove("open");
         };
       });
       const edSel = document.getElementById("ddEditionSelect"); if (edSel) edSel.onchange = () => openInAppReader(book, { source:activeSource, editionId:edSel.value, isSwitch:true });
-      const saveBtn = document.getElementById("ddSaveProgressBtn");
-      if (saveBtn) {
-        saveBtn.onclick = () => {
-          let page = 0, scrollY = 0, scrollPct = 0;
-          if (activeSource === "gutenberg" && frameEl) {
-            try { const cw = frameEl.contentWindow; scrollY = Math.max(0, Math.round(cw.scrollY || cw.document.documentElement.scrollTop || 0)); scrollPct = Math.min(1, Math.max(0, scrollY / Math.max(1, (cw.document.documentElement.scrollHeight || 0) - cw.innerHeight))); } catch (_) {}
-          } else { const pInput = document.getElementById("ddPageInput"); page = pInput ? Math.max(0, parseInt(pInput.value, 10) || 0) : 0; }
-          saveManualProgress(book, { source:activeSource, editionId:activeEditionId, formatKey:currentFormat ? currentFormat.key : "", page, scrollY, scrollPct });
-          const chipText = getBookmarkLabel(state.bookmarks[book.id]), infoEl = document.getElementById("readerActiveInfo"), msgEl = document.getElementById("ddSaveMsg");
-          if (infoEl) infoEl.innerHTML = '<span>' + escapeHtml((currentFormat ? currentFormat.label : "") + " • " + currentCopyLabel) + '</span><span class="resume-chip">' + escapeHtml(chipText) + '</span>';
-          if (msgEl) { msgEl.textContent = "Saved to My Library (" + chipText.replace("Resume • ", "") + ")!"; msgEl.style.display = "block"; }
-        };
-      }
       const rsBtn = document.getElementById("readerShareBtn"); if (rsBtn) rsBtn.onclick = () => openShareModal(book);
       const fsBtn = document.getElementById("readerFsBtn"), exitFsBtn = document.getElementById("exitFsBtn");
       if (fsBtn) fsBtn.onclick = enterReaderFullscreen; if (exitFsBtn) exitFsBtn.onclick = exitReaderFullscreen;
@@ -1161,7 +1349,7 @@
         } catch (_) {}
       }
 
-      const archiveSource = iaId ? { olKey:canonicalId.startsWith("/works/") ? canonicalId : null, iaIds:[iaId], iaId, coverId:null, coverUrl:resolvedCover, directCoverUrl:resolvedCover, downloads:0, isPublicAccess:true } : null;
+      const archiveSource = iaId ? sanitizeArchiveSource({ olKey:canonicalId.startsWith("/works/") ? canonicalId : null, iaIds:[iaId], iaId, coverId:null, coverUrl:resolvedCover, directCoverUrl:resolvedCover, downloads:0, isPublicAccess:true }) : null;
       const directBook = evaluateBookQuality({
         id:canonicalId || (gId ? "gutenberg:" + gId : "archive:" + iaId),
         mergeKey:makeMergeKey(resolvedTitle || iaId, resolvedAuthor, canonicalId),
@@ -1188,9 +1376,9 @@
     }
 
     function toggleSave(book) {
-      if (state.library[book.id]) { delete state.library[book.id]; delete state.bookmarks[book.id]; localStorage.setItem("ob_bookmarks", JSON.stringify(state.bookmarks)); }
+      if (state.library[book.id]) { delete state.library[book.id]; delete state.bookmarks[book.id]; safeWriteStorage("ob_bookmarks", state.bookmarks); }
       else state.library[book.id] = book;
-      localStorage.setItem("ob_library", JSON.stringify(state.library)); updateLibCount();
+      safeWriteStorage("ob_library", state.library); updateLibCount();
       if (state.view === "library") renderLibrary(); else updateSingleCardDom(book);
     }
 
@@ -1201,7 +1389,7 @@
       if (nextVote === "like") m.likes += 1; if (nextVote === "dislike") m.dislikes += 1;
       state.metrics[book.id] = m;
       if (nextVote) state.userVotes[book.id] = nextVote; else delete state.userVotes[book.id];
-      localStorage.setItem("ob_user_votes", JSON.stringify(state.userVotes)); updateSingleCardDom(book);
+      safeWriteStorage("ob_user_votes", state.userVotes); updateSingleCardDom(book);
       try {
         const res = await fetch("/api/react", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ canonicalId:book.id, action:nextVote, prevVote }) });
         if (res.ok) { const d = await res.json(); if (d && d.metric) { state.metrics[book.id] = { ...m, likes:Number(d.metric.likes || 0), dislikes:Number(d.metric.dislikes || 0), reads:Number(d.metric.reads || 0) }; updateSingleCardDom(book); } }
@@ -1221,6 +1409,7 @@
       return list.map(c => { const idNum = Number(c.id || 1); return '<div class="ig-row"><div class="ig-avatar" style="background:' + AVATAR_GRADIENTS[idNum % AVATAR_GRADIENTS.length] + ';">R' + (idNum % 99 || 1) + '</div><div class="ig-row-content"><div class="ig-row-meta"><span class="ig-author">Reader #' + idNum + '</span><span class="ig-time">' + escapeHtml(formatRelativeTime(c.created_at)) + '</span></div><div class="ig-text">' + escapeHtml(c.comment_text) + '</div></div></div>'; }).join("");
     }
     function renderInstagramCommentSheet(book, list, loading = false) {
+      cleanupActiveReader();
       modalBox.classList.remove("explore-modal", "share-modal"); modalBox.classList.add("ig-modal"); modalBody.classList.add("ig-body");
       backdrop.classList.add("open", "ig-sheet-open"); document.body.style.overflow = "hidden";
       modalBody.innerHTML =
@@ -1228,7 +1417,7 @@
         '<div class="ig-header"><div class="ig-header-info"><div class="ig-header-title">Comments <span class="ig-count-pill" id="igCountPill">' + list.length + '</span></div><div class="ig-book-sub">' + escapeHtml(book.title) + '</div></div><button type="button" class="ig-close-btn" id="igCloseBtn">✕</button></div>' +
         '<div class="ig-comments-scroll" id="igCommentsScroll">' + buildCommentListHtml(list, loading) + '</div>' +
         '<div class="ig-error-banner" id="igErrorBanner"></div>' +
-        '<div class="ig-input-bar"><div class="ig-input-wrap"><input type="text" id="igCommentInput" maxlength="' + MAX_COMMENT_CHARS + '" placeholder="Add a comment..." autocomplete="off" /><button type="button" id="igSendBtn" class="ig-send-btn" disabled>Post</button></div><div class="ig-input-foot"><span>Public note for all readers</span><span class="ig-char-count" id="igCharCount">0 / ' + MAX_COMMENT_CHARS + '</span></div></div>';
+        '<div class="ig-input-bar"><div class="ig-input-wrap"><input type="text" id="igCommentInput" maxlength="' + MAX_COMMENT_CHARS + '" placeholder="Add a comment (no links)..." autocomplete="off" /><button type="button" id="igSendBtn" class="ig-send-btn" disabled>Post</button></div><div class="ig-input-foot"><span>Public note for all readers</span><span class="ig-char-count" id="igCharCount">0 / ' + MAX_COMMENT_CHARS + '</span></div></div>';
       const inputEl = document.getElementById("igCommentInput"), sendBtn = document.getElementById("igSendBtn"), charCount = document.getElementById("igCharCount"), errEl = document.getElementById("igErrorBanner"), scrollBox = document.getElementById("igCommentsScroll"), countPill = document.getElementById("igCountPill");
       document.getElementById("igCloseBtn").onclick = closeAnyModal;
       function sync() { const len = inputEl.value.length; charCount.textContent = len + " / " + MAX_COMMENT_CHARS; charCount.classList.toggle("warn", len >= 200 && len < MAX_COMMENT_CHARS); charCount.classList.toggle("limit", len >= MAX_COMMENT_CHARS); sendBtn.disabled = inputEl.value.trim().length === 0; }
@@ -1236,15 +1425,24 @@
       inputEl.addEventListener("keydown", e => { if (e.key === "Enter" && !sendBtn.disabled) { e.preventDefault(); sendBtn.click(); } });
       sendBtn.onclick = async () => {
         const val = inputEl.value.trim().slice(0, MAX_COMMENT_CHARS); if (!val) return;
+        if (/(https?:\/\/|www\.|[a-z0-9-]+\.(com|in|net|org|xyz|io|me|ly)\b)/i.test(val)) {
+          errEl.textContent = "Comments mein website links allowed nahi hain."; errEl.style.display = "block"; return;
+        }
         sendBtn.disabled = true; sendBtn.textContent = "..."; errEl.style.display = "none";
         try {
           const res = await fetch("/api/comments", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ canonicalId:book.id, comment:val }) });
           const data = await res.json().catch(() => null);
-          if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) throw new Error("fail");
+          if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
+            throw new Error((data && data.error) ? data.error : "Comment save nahi hua.");
+          }
           state.comments[book.id] = data.comments; const m = state.metrics[book.id] || { likes:0, dislikes:0, reads:0, commentsCount:0 }; m.commentsCount = data.comments.length; state.metrics[book.id] = m;
           inputEl.value = ""; sync(); sendBtn.textContent = "Post"; countPill.textContent = data.comments.length;
           scrollBox.innerHTML = buildCommentListHtml(data.comments, false); scrollBox.scrollTop = 0; updateSingleCardDom(book);
-        } catch (_) { sendBtn.textContent = "Post"; sync(); errEl.textContent = "Comment save nahi hua — worker.js deploy check karein."; errEl.style.display = "block"; }
+        } catch (err) {
+          sendBtn.textContent = "Post"; sync();
+          errEl.textContent = (err && err.message) ? err.message : "Comment save nahi hua — worker.js deploy check karein.";
+          errEl.style.display = "block";
+        }
       };
     }
     async function openComments(book) {
@@ -1317,9 +1515,12 @@
     function renderBooks(list, prioritizeFirst = false) { const frag = document.createDocumentFragment(); list.forEach((b, i) => frag.appendChild(createCard(b, prioritizeFirst && i < 6))); grid.appendChild(frag); }
     function renderLibrary() {
       grid.innerHTML = ""; loadMoreBtn.style.display = "none";
-      const items = Object.values(state.library).map(b => evaluateBookQuality(b));
-      if (!items.length) { statusEl.textContent = "Your library is empty. Save books using '+ Library' or ☰ inside Reader."; return; }
-      statusEl.textContent = "Saved books (" + items.length + "):"; renderBooks(items, true);
+      const items = Object.values(state.library)
+        .map(b => evaluateBookQuality(b))
+        .sort((a, b) => Number((state.bookmarks[b.id] && state.bookmarks[b.id].savedAt) || 0) - Number((state.bookmarks[a.id] && state.bookmarks[a.id].savedAt) || 0));
+      if (!items.length) { statusEl.textContent = "Your library is empty. Kisi bhi book ko Read karein — woh apne aap yahan save ho jayegi."; return; }
+      statusEl.textContent = "My Library (" + items.length + " books — recently read sabse upar):";
+      renderBooks(items, true);
     }
 
     document.getElementById("closeModal").onclick = closeAnyModal;
