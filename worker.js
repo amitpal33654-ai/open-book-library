@@ -20,27 +20,22 @@ async function ensureSeoTable(env) {
 
 async function makeBookHash(canonicalId) {
   const clean = String(canonicalId || "").trim().toLowerCase();
-  const data = new TextEncoder().encode(clean);
-  const digest = await crypto.subtle.digest("SHA-256", data);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clean));
   return Array.from(new Uint8Array(digest)).slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function makeSlug(title, fallbackId) {
-  const base = String(title || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .slice(0, 56);
+  const base = String(title || "").toLowerCase().replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 56);
   const suffix = String(fallbackId || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(-8);
   return (base || "open-book") + (suffix ? "-" + suffix : "");
 }
 
+function slugToReadableTitle(slug) {
+  return String(slug || "").replace(/-(?=[^-]*\d)[a-z0-9]{4,10}$/i, "").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+}
+
 function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" }
-  });
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
 function escapeHtmlBasic(str) {
@@ -60,29 +55,24 @@ export default {
     const url = new URL(request.url);
     const origin = url.origin;
 
-    // 0A. Robots.txt for Google & Search Engines
+    // 0A. Robots.txt
     if (url.pathname === "/robots.txt" && request.method === "GET") {
-      const txt = "User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n";
-      return new Response(txt, {
+      return new Response("User-agent: *\nAllow: /\nSitemap: " + origin + "/sitemap.xml\n", {
         status: 200,
         headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" }
       });
     }
 
-    // 0B. Dynamic Sitemap.xml (Homepage + All Read/Shared Books in D1)
+    // 0B. Dynamic Sitemap.xml
     if (url.pathname === "/sitemap.xml" && request.method === "GET") {
       let rows = [];
       try {
         await ensureSeoTable(env);
-        const res = await env.DB.prepare(
-          "SELECT slug, updated_at FROM seo_books ORDER BY updated_at DESC LIMIT 1000"
-        ).all();
+        const res = await env.DB.prepare("SELECT slug, updated_at FROM seo_books ORDER BY updated_at DESC LIMIT 1000").all();
         rows = res.results || [];
       } catch (_) {}
 
-      const urls = [
-        "<url><loc>" + escapeXml(origin + "/") + "</loc><changefreq>daily</changefreq><priority>1.0</priority></url>"
-      ];
+      const urls = ["<url><loc>" + escapeXml(origin + "/") + "</loc><changefreq>daily</changefreq><priority>1.0</priority></url>"];
       for (const r of rows) {
         if (!r.slug) continue;
         const lastmod = r.updated_at ? String(r.updated_at).slice(0, 10) : "";
@@ -114,7 +104,6 @@ export default {
         coverUrl: url.searchParams.get("c") || ""
       };
 
-      // Lookup from D1 so clean URLs from Google Search (/book/slug) work without query params
       if (slug) {
         try {
           await ensureSeoTable(env);
@@ -133,14 +122,15 @@ export default {
         } catch (_) {}
       }
 
+      const displayTitle = bookMeta.title || slugToReadableTitle(slug);
       try {
         const assetRes = await env.ASSETS.fetch(new Request(new URL("/", request.url)));
         let html = await assetRes.text();
-        const pageTitle = bookMeta.title
-          ? bookMeta.title + (bookMeta.author ? " by " + bookMeta.author : "") + " — Read Free | OpenBook Feed"
+        const pageTitle = displayTitle
+          ? displayTitle + (bookMeta.author ? " by " + bookMeta.author : "") + " — Read Free | OpenBook Feed"
           : "Read Free Book — OpenBook Feed";
-        const desc = bookMeta.title
-          ? "Read and download " + bookMeta.title + (bookMeta.author ? " by " + bookMeta.author : "") + " free online on OpenBook Feed Open-Access Digital Library."
+        const desc = displayTitle
+          ? "Read and download " + displayTitle + (bookMeta.author ? " by " + bookMeta.author : "") + " free online on OpenBook Feed."
           : "Read and download free open-access books online on OpenBook Feed.";
         const canonicalUrl = origin + "/book/" + encodeURIComponent(slug);
         const ogImg = bookMeta.coverUrl && /^https?:\/\//i.test(bookMeta.coverUrl)
@@ -150,11 +140,11 @@ export default {
         const ldJson = {
           "@context": "https://schema.org",
           "@type": "Book",
-          "name": bookMeta.title || "Open Access Book",
-          "author": bookMeta.author ? { "@type": "Person", "name": bookMeta.author } : undefined,
-          "url": canonicalUrl,
-          "image": ogImg || undefined,
-          "isAccessibleForFree": true
+          name: displayTitle || "Open Access Book",
+          author: bookMeta.author ? { "@type": "Person", name: bookMeta.author } : undefined,
+          url: canonicalUrl,
+          image: ogImg || undefined,
+          isAccessibleForFree: true
         };
 
         const seoInject =
@@ -164,12 +154,21 @@ export default {
           '<meta property="og:title" content="' + escapeHtmlBasic(pageTitle) + '" />' +
           '<meta property="og:description" content="' + escapeHtmlBasic(desc) + '" />' +
           '<meta property="og:url" content="' + escapeHtmlBasic(canonicalUrl) + '" />' +
-          (ogImg ? '<meta property="og:image" content="' + escapeHtmlBasic(ogImg) + '" />' : '') +
+          (ogImg ? '<meta property="og:image" content="' + escapeHtmlBasic(ogImg) + '" />' : "") +
+          '<meta name="twitter:card" content="' + (ogImg ? "summary_large_image" : "summary") + '" />' +
+          '<meta name="twitter:title" content="' + escapeHtmlBasic(pageTitle) + '" />' +
+          '<meta name="twitter:description" content="' + escapeHtmlBasic(desc) + '" />' +
+          (ogImg ? '<meta name="twitter:image" content="' + escapeHtmlBasic(ogImg) + '" />' : "") +
           '<script type="application/ld+json">' + safeJsonForScript(ldJson) + "</script>" +
           '<script>window.__DIRECT_BOOK__=' + safeJsonForScript(bookMeta) + ";</script>";
 
-        html = html.replace(/<title>[\s\S]*?<\/title>/i, "<title>" + escapeHtmlBasic(pageTitle) + "</title>");
-        html = html.replace("</head>", seoInject + "\n</head>");
+        // Strip static homepage tags so WhatsApp/Telegram/Google read the book-specific preview
+        html = html
+          .replace(/<title>[\s\S]*?<\/title>/i, "<title>" + escapeHtmlBasic(pageTitle) + "</title>")
+          .replace(/<meta\s+name=["']description["'][^>]*>/gi, "")
+          .replace(/<meta\s+property=["']og:(?:title|description|type|url|image)["'][^>]*>/gi, "")
+          .replace(/<link\s+rel=["']canonical["'][^>]*>/gi, "")
+          .replace("</head>", seoInject + "\n</head>");
 
         return new Response(html, {
           status: 200,
@@ -180,7 +179,7 @@ export default {
       }
     }
 
-    // 0D. Fast Cloudflare Edge-Cached Open Library Cover Proxy
+    // 0D. Edge-Cached Open Library Cover Proxy
     if (url.pathname.startsWith("/api/cover/") && request.method === "GET") {
       const coverId = url.pathname.replace("/api/cover/", "").replace(/[^0-9]/g, "");
       if (!coverId) return new Response("Not found", { status: 404 });
@@ -205,11 +204,10 @@ export default {
       return response;
     }
 
-    // 0E. Clean Dark-Mode Project Gutenberg Reader Proxy
+    // 0E. Dark-Mode Project Gutenberg Reader Proxy
     if (url.pathname === "/api/gutenberg-read" && request.method === "GET") {
-      const targetRaw = url.searchParams.get("url") || "";
       let targetUrl;
-      try { targetUrl = new URL(targetRaw); } catch (_) { return new Response("Invalid URL", { status: 400 }); }
+      try { targetUrl = new URL(url.searchParams.get("url") || ""); } catch (_) { return new Response("Invalid URL", { status: 400 }); }
       if (targetUrl.protocol !== "https:" || !["www.gutenberg.org", "gutenberg.org"].includes(targetUrl.hostname.toLowerCase())) {
         return new Response("Host not allowed", { status: 403 });
       }
@@ -286,8 +284,7 @@ export default {
         const uniqueIds = [...new Set(ids.filter(Boolean))].slice(0, 60);
         if (!uniqueIds.length) return jsonResponse({ metrics: {} });
 
-        const idToHash = {};
-        const hashes = [];
+        const idToHash = {}, hashes = [];
         for (const id of uniqueIds) {
           const h = await makeBookHash(id);
           idToHash[id] = h;
