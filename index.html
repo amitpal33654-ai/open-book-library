@@ -242,6 +242,7 @@
 
   <script>
     const CONTACT_EMAIL = "amit812723@gmail.com";
+    const VISITOR_COUNTRY = String(window.__USER_COUNTRY__ || "").toUpperCase();
     const FALLBACK_COVER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400" viewBox="0 0 300 400"><rect width="300" height="400" fill="#1e232d"/><rect x="24" y="24" width="252" height="352" rx="10" fill="none" stroke="#334155" stroke-width="2"/><text x="150" y="190" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="18" text-anchor="middle">Open Access Book</text><text x="150" y="218" fill="#64748b" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle">No Cover Available</text></svg>');
     const DOWNLOAD_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
     const PAPER_PLANE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>';
@@ -636,32 +637,36 @@
       const id = doc.key || (doc.cover_edition_key ? "/books/" + doc.cover_edition_key : null) || ("ol-" + state.olOffset + "-" + idx);
       const title = doc.title || "Untitled Open Book", author = (doc.author_name && doc.author_name[0]) || "Unknown Author";
       const subjects = (doc.subject || []).slice(0, 4).join(", "), coverId = doc.cover_i || null;
+      const langs = Array.isArray(doc.language) ? doc.language.map(x => String(x).toLowerCase()) : [];
       const coverUrl = coverId ? "/api/cover/" + coverId : ("https://archive.org/services/img/" + encodeURIComponent(bestIaId));
       const directCoverUrl = coverId ? "https://covers.openlibrary.org/b/id/" + coverId + "-M.jpg?default=false" : coverUrl;
       const category = state.category !== "all" ? state.category : detectCategory(title + " " + subjects);
       const summary = subjects ? "Subjects: " + subjects + " (" + (doc.first_publish_year || "Archive") + ")" : "Open Library + Archive edition (" + (doc.first_publish_year || "Archive") + ").";
-      return { id, mergeKey:makeMergeKey(title, author, id), title, author, category, summary, coverUrl, directCoverUrl, sources:{ archive:{ olKey:doc.key || null, iaIds:uniqueIa, iaId:bestIaId, coverId, coverUrl, directCoverUrl, downloads:0, isPublicAccess:doc.ebook_access === "public" || Boolean(doc.public_scan_b) }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
+      return { id, mergeKey:makeMergeKey(title, author, id), title, author, category, langs, summary, coverUrl, directCoverUrl, sources:{ archive:{ olKey:doc.key || null, iaIds:uniqueIa, iaId:bestIaId, coverId, coverUrl, directCoverUrl, downloads:0, isPublicAccess:doc.ebook_access === "public" || Boolean(doc.public_scan_b) }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
     }
     function normalizeArchiveDirectDoc(iaDoc) {
       const iaId = String(iaDoc.identifier || "").trim(); if (!iaId) return null;
       const title = Array.isArray(iaDoc.title) ? iaDoc.title[0] : (iaDoc.title || iaId);
       const author = Array.isArray(iaDoc.creator) ? iaDoc.creator[0] : (iaDoc.creator || "Archive Contributor");
       const subj = Array.isArray(iaDoc.subject) ? iaDoc.subject.slice(0, 4).join(", ") : (iaDoc.subject || "");
-      const lang = Array.isArray(iaDoc.language) ? iaDoc.language.slice(0, 2).join(", ") : (iaDoc.language || "");
+      const rawLangs = Array.isArray(iaDoc.language) ? iaDoc.language : (iaDoc.language ? [iaDoc.language] : []);
+      const langs = rawLangs.map(x => String(x).toLowerCase());
+      const langStr = langs.slice(0, 2).join(", ");
       const category = state.category !== "all" ? state.category : detectCategory(title + " " + subj);
       const coverUrl = "https://archive.org/services/img/" + encodeURIComponent(iaId);
-      const summary = (subj ? "Archive.org • " + subj : "Internet Archive Edition") + (lang ? " [" + lang + "]" : "") + (iaDoc.year ? " (" + iaDoc.year + ")" : "");
-      return { id:"archive:" + iaId, mergeKey:makeMergeKey(title, author, iaId), title, author, category, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:{ olKey:null, iaIds:[iaId], iaId, coverId:null, coverUrl, directCoverUrl:coverUrl, downloads:Number(iaDoc.downloads || 0), isPublicAccess:true }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
+      const summary = (subj ? "Archive.org • " + subj : "Internet Archive Edition") + (langStr ? " [" + langStr + "]" : "") + (iaDoc.year ? " (" + iaDoc.year + ")" : "");
+      return { id:"archive:" + iaId, mergeKey:makeMergeKey(title, author, iaId), title, author, category, langs, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:{ olKey:null, iaIds:[iaId], iaId, coverId:null, coverUrl, directCoverUrl:coverUrl, downloads:Number(iaDoc.downloads || 0), isPublicAccess:true }, gutenberg:null }, altChecked:{ archive:true, gutenberg:false } };
     }
     function normalizeGutenbergBook(gBook) {
       const fmts = extractGutenbergFormats(gBook.formats); if (!fmts.htmlUrl && !fmts.epubUrl && !fmts.txtUrl) return null;
       const title = gBook.title || "Untitled Classic", author = formatGutenbergAuthor((gBook.authors && gBook.authors[0] && gBook.authors[0].name) || "Unknown Author");
       const subjects = [...(gBook.subjects || []), ...(gBook.bookshelves || [])].slice(0, 4).join(", ");
+      const langs = Array.isArray(gBook.languages) ? gBook.languages.map(x => String(x).toLowerCase()) : [];
       const category = state.category !== "all" ? state.category : detectCategory(title + " " + subjects);
       const coverUrl = fmts.coverUrl || FALLBACK_COVER;
       const summary = subjects ? "Project Gutenberg • " + subjects : "Project Gutenberg edition (" + (gBook.download_count || 0) + " downloads).";
       const edition = { gId:gBook.id, title, downloadCount:Number(gBook.download_count || 0), htmlUrl:fmts.htmlUrl, epubUrl:fmts.epubUrl, txtUrl:fmts.txtUrl, coverUrl:fmts.coverUrl, pageUrl:"https://www.gutenberg.org/ebooks/" + gBook.id };
-      return { id:"gutenberg:" + gBook.id, mergeKey:makeMergeKey(title, author, gBook.id), title, author, category, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:null, gutenberg:{ editions:[edition] } }, altChecked:{ archive:false, gutenberg:true } };
+      return { id:"gutenberg:" + gBook.id, mergeKey:makeMergeKey(title, author, gBook.id), title, author, category, langs, summary, coverUrl, directCoverUrl:coverUrl, sources:{ archive:null, gutenberg:{ editions:[edition] } }, altChecked:{ archive:false, gutenberg:true } };
     }
 
     function evaluateBookQuality(book) {
@@ -682,6 +687,9 @@
     }
 
     function mergeBookInto(existing, incoming) {
+      if (Array.isArray(incoming.langs) && incoming.langs.length) {
+        existing.langs = [...new Set([...(existing.langs || []), ...incoming.langs])];
+      }
       if (incoming.sources && incoming.sources.archive) {
         if (!existing.sources.archive) existing.sources.archive = incoming.sources.archive;
         else {
@@ -704,11 +712,44 @@
       return evaluateBookQuality(existing);
     }
 
+    function getLocationLanguageBonus(book) {
+      if (state.language !== "all") return 0;
+      const textSample = String(book.title || "") + " " + String(book.summary || "");
+      const langArr = Array.isArray(book.langs) ? book.langs.map(x => String(x).toLowerCase()) : [];
+      const hasDevanagari = /[\u0900-\u097F]/.test(textSample);
+      const isHindi = hasDevanagari || langArr.some(l => l === "hi" || l === "hin" || l.includes("hindi"));
+      const isEnglish = langArr.some(l => l === "en" || l === "eng" || l.includes("english"));
+      const isBengali = langArr.some(l => l === "bn" || l === "ben" || l.includes("bengali") || l.includes("bangla"));
+      const isUrdu = langArr.some(l => l === "ur" || l === "urd" || l.includes("urdu"));
+      const isOtherIndian = langArr.some(l => ["sa","san","mr","mar","ta","tam","te","tel","gu","guj","kn","kan","ml","mal","pa","pan"].includes(l));
+
+      if (VISITOR_COUNTRY === "IN") {
+        if (isHindi) return 120;
+        if (isEnglish) return 55;
+        if (isOtherIndian || isUrdu || isBengali) return 35;
+        return 0;
+      }
+      if (VISITOR_COUNTRY === "BD") {
+        if (isBengali) return 120;
+        if (isEnglish) return 55;
+        if (isHindi) return 35;
+        return 0;
+      }
+      if (VISITOR_COUNTRY === "PK") {
+        if (isUrdu) return 120;
+        if (isEnglish) return 55;
+        if (isHindi) return 35;
+        return 0;
+      }
+      return 0;
+    }
+
     function sortBooks(list) {
       const isBrowse = !state.query.trim();
       return [...list].map(b => {
         const m = state.metrics[b.id] || { likes:0, dislikes:0, reads:0 };
-        const score = (b.qualityScore || 0) + (isBrowse ? Math.random() * 24 : computeQueryRelevance(b, state.query)) + (m.reads * 4) + (m.likes * 6) - (m.dislikes * 3);
+        const locBonus = getLocationLanguageBonus(b);
+        const score = locBonus + (b.qualityScore || 0) + (isBrowse ? Math.random() * 20 : computeQueryRelevance(b, state.query)) + (m.reads * 4) + (m.likes * 6) - (m.dislikes * 3);
         return { b, score };
       }).sort((x, y) => y.score - x.score).map(x => x.b);
     }
@@ -769,7 +810,7 @@
     }
 
     function buildOpenLibraryUrl(qOv = null) {
-      const fields = "key,title,author_name,cover_i,ia,subject,first_publish_year,ebook_access,public_scan_b";
+      const fields = "key,title,author_name,cover_i,ia,subject,language,first_publish_year,ebook_access,public_scan_b";
       const lang = getLangObj(state.language), ctry = getCountryObj(state.country), cat = getCatObj(state.category), qVal = qOv !== null ? qOv : state.query.trim();
       const parts = [];
       if (qVal) parts.push(qVal);
@@ -794,12 +835,25 @@
     }
 
     async function runTripleFetch() {
-      const [iaRes, olRes, gRes] = await Promise.allSettled([
+      const qTrim = state.query.trim();
+      const indiaHindiPromise = (VISITOR_COUNTRY === "IN" && state.language === "all" && state.iaHasMore)
+        ? fetchJsonWithTimeout(
+            "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("mediatype:texts AND language:(Hindi OR hin)" + (qTrim ? " AND " + buildArchiveFuzzyClause(qTrim) : "")) +
+            "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year" + (qTrim ? "" : ("&sort[]=" + state.iaSort)) + "&rows=8&page=" + state.iaPage + "&output=json",
+            8000
+          )
+        : Promise.resolve(null);
+
+      const [iaRes, olRes, gRes, hiRes] = await Promise.allSettled([
         state.iaHasMore ? fetchJsonWithTimeout(buildArchiveDirectUrl(), 9000) : Promise.resolve(null),
         state.olHasMore ? fetchJsonWithTimeout(buildOpenLibraryUrl(), 8500) : Promise.resolve(null),
-        state.gHasMore ? fetchJsonWithTimeout(buildGutenbergUrl(), 8500) : Promise.resolve(null)
+        state.gHasMore ? fetchJsonWithTimeout(buildGutenbergUrl(), 8500) : Promise.resolve(null),
+        indiaHindiPromise
       ]);
       const candidates = [];
+      if (hiRes.status === "fulfilled" && hiRes.value && hiRes.value.response && Array.isArray(hiRes.value.response.docs)) {
+        hiRes.value.response.docs.forEach(d => { const n = normalizeArchiveDirectDoc(d); if (n) candidates.push(n); });
+      }
       if (iaRes.status === "fulfilled" && iaRes.value && iaRes.value.response && Array.isArray(iaRes.value.response.docs)) {
         const docs = iaRes.value.response.docs; docs.forEach(d => { const n = normalizeArchiveDirectDoc(d); if (n) candidates.push(n); });
         state.iaPage += 1; state.iaHasMore = docs.length >= IA_BATCH;
