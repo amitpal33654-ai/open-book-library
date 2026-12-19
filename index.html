@@ -6,6 +6,7 @@
   <title>OpenBook Feed — Free Global Open-Access Digital Library</title>
   <meta name="description" content="Read and download thousands of free open-access books in Hindi, English, Sanskrit, and global languages from Internet Archive, Open Library, and Project Gutenberg." />
   <meta name="robots" content="index, follow" />
+  <meta name="google-site-verification" content="cYIlL14GjhpPEyvX67fDEsb0vTbg82nijwDn3UBPgyI" />
   <meta property="og:site_name" content="OpenBook Feed" />
   <meta property="og:title" content="OpenBook Feed — Free Global Open-Access Digital Library" />
   <meta property="og:description" content="Explore, read, and download free books across Internet Archive, Open Library, and Project Gutenberg." />
@@ -1064,7 +1065,6 @@
       }
     }
 
-    // Direct-Open Handler for Shared URLs (/book/:slug or ?ia=...&g=...) with clean unindexed slug fallback
     async function tryOpenDirectSharedBook() {
       const p = new URLSearchParams(window.location.search);
       const injected = window.__DIRECT_BOOK__ || null;
@@ -1084,7 +1084,6 @@
         return;
       }
 
-      // Fix: if unindexed /book/slug has no iaId or gId, auto-search its readable title instead of opening an empty modal
       if (!iaId && !gId) {
         const fallbackQuery = title || slugToReadableTitle(rawSlug);
         if (fallbackQuery) { state.query = fallbackQuery; searchInput.value = fallbackQuery; }
