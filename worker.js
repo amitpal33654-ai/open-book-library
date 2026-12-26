@@ -171,6 +171,9 @@ async function ensureCommentsTable(env) {
   await env.DB.prepare(
     "CREATE TABLE IF NOT EXISTS book_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, book_hash TEXT NOT NULL, comment_text TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
   ).run();
+  await env.DB.prepare(
+    "CREATE INDEX IF NOT EXISTS idx_comments_hash ON book_comments(book_hash, id DESC)"
+  ).run();
   commentsTableReady = true;
 }
 
@@ -332,8 +335,15 @@ export default {
       });
     }
 
-    // 0C. Dynamic Sitemap.xml with Starter Shelf cold-start fallback (GET & HEAD)
+    // 0C. Dynamic Sitemap.xml with Edge Cache + Starter Shelf fallback (GET & HEAD)
     if (url.pathname === "/sitemap.xml" && isReadMethod) {
+      const cache = caches.default;
+      const cacheKey = new Request(origin + "/sitemap.xml", { method: "GET" });
+      if (request.method === "GET") {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+      }
+
       let dbRows = [];
       try {
         await ensureSeoTable(env);
@@ -369,13 +379,15 @@ export default {
         urls.join("\n") +
         "\n</urlset>";
 
-      return new Response(request.method === "HEAD" ? null : xml, {
+      const response = new Response(request.method === "HEAD" ? null : xml, {
         status: 200,
         headers: securityHeaders({
           "Content-Type": "application/xml; charset=utf-8",
-          "Cache-Control": "public, max-age=1800"
+          "Cache-Control": "public, max-age=1800, s-maxage=3600"
         })
       });
+      if (request.method === "GET") ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      return response;
     }
 
     // 0D. Dedicated Share & SEO Book Route (/book/:slug)
@@ -511,6 +523,52 @@ export default {
         return response;
       } catch (_) {
         return new Response("Cover unavailable", { status: 502, headers: securityHeaders({ "Cache-Control": "no-store" }) });
+      }
+    }
+
+    // 0E-2. Edge-Cached Archive.org Metadata Proxy (1-hour cache, trimmed payload for fast mobile reader open)
+    if (url.pathname.startsWith("/api/archive-meta/") && request.method === "GET") {
+      const iaId = decodeURIComponent(url.pathname.replace("/api/archive-meta/", "")).trim();
+      if (!/^[a-zA-Z0-9._-]{2,140}$/.test(iaId)) {
+        return jsonResponse({ error: "Invalid Archive ID" }, 400);
+      }
+      const cache = caches.default;
+      const cacheKey = new Request(origin + "/api/archive-meta/" + encodeURIComponent(iaId), { method: "GET" });
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+
+      try {
+        const upstream = await fetch("https://archive.org/metadata/" + encodeURIComponent(iaId), {
+          redirect: "follow",
+          headers: { "User-Agent": "OpenBookFeed/3.0 (Open Access Digital Library)" },
+          cf: { cacheEverything: true, cacheTtl: 3600 }
+        });
+        if (!upstream.ok) {
+          return jsonResponse({ error: "Metadata unavailable" }, 502);
+        }
+        const raw = await upstream.json();
+        const trimmed = {
+          metadata: raw && raw.metadata ? {
+            collection: raw.metadata.collection,
+            "access-restricted-item": raw.metadata["access-restricted-item"]
+          } : {},
+          files: Array.isArray(raw && raw.files)
+            ? raw.files
+                .filter(f => f && f.name && /\.(pdf|epub|html|htm|txt)$/i.test(String(f.name)))
+                .map(f => ({ name: f.name, size: f.size, source: f.source, private: f.private }))
+            : []
+        };
+        const response = new Response(JSON.stringify(trimmed), {
+          status: 200,
+          headers: securityHeaders({
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "public, max-age=1800, s-maxage=3600"
+          })
+        });
+        ctx.waitUntil(cache.put(cacheKey, response.clone()));
+        return response;
+      } catch (_) {
+        return jsonResponse({ error: "Metadata error" }, 502);
       }
     }
 
@@ -808,26 +866,33 @@ export default {
       }
     }
 
-    // 6. Homepage HTML with Cloudflare Edge country detection
+    // 6. Homepage HTML with Cloudflare Edge country detection + per-country Edge Cache (saves Free-tier CPU)
     if ((url.pathname === "/" || url.pathname === "/index.html") && request.method === "GET") {
       try {
+        const userCountry = String((request.cf && request.cf.country) || "").toUpperCase() || "XX";
+        const cache = caches.default;
+        const cacheKey = new Request(origin + "/?cf_country=" + encodeURIComponent(userCountry), { method: "GET" });
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+
         const assetRes = await env.ASSETS.fetch(request);
         const ctype = (assetRes.headers.get("Content-Type") || "").toLowerCase();
         if (ctype.includes("text/html")) {
-          const userCountry = String((request.cf && request.cf.country) || "").toUpperCase();
           let html = await assetRes.text();
           html = html.replace(
             "</head>",
-            "<script>window.__USER_COUNTRY__=" + safeJsonForScript(userCountry) + ";</script>\n</head>"
+            "<script>window.__USER_COUNTRY__=" + safeJsonForScript(userCountry === "XX" ? "" : userCountry) + ";</script>\n</head>"
           );
-          return new Response(html, {
+          const response = new Response(html, {
             status: assetRes.status,
             headers: securityHeaders({
               "Content-Type": "text/html; charset=utf-8",
-              "Cache-Control": "private, max-age=300",
+              "Cache-Control": "public, max-age=180, s-maxage=600",
               "Vary": "CF-IPCountry"
             }, true)
           });
+          ctx.waitUntil(cache.put(cacheKey, response.clone()));
+          return response;
         }
         return assetRes;
       } catch (_) {

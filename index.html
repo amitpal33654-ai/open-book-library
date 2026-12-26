@@ -3798,7 +3798,11 @@
         formats: [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(cleanId) }]
       };
       try {
-        const meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(cleanId), 7000);
+        let meta = null;
+        try { meta = await fetchJsonWithTimeout("/api/archive-meta/" + encodeURIComponent(cleanId), 4000); } catch (_) {}
+        if (!meta || !Array.isArray(meta.files)) {
+          meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(cleanId), 6000);
+        }
         const files = Array.isArray(meta.files) ? meta.files : [], md = meta.metadata || {};
         const colStr = Array.isArray(md.collection) ? md.collection.join(" ").toLowerCase() : String(md.collection || "").toLowerCase();
         const restricted = Boolean(md["access-restricted-item"] === "true" || md["access-restricted-item"] === true || /inlibrary|printdisabled|lending/.test(colStr));
