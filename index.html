@@ -211,6 +211,13 @@
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
+      transform: translateY(0);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      will-change: transform;
+    }
+    .site-header.header-hidden {
+      transform: translateY(-102%);
+      pointer-events: none;
     }
 
     .header-inner {
@@ -1518,50 +1525,134 @@
       display: none;
     }
 
-    .reader-action-row {
+    /* ===== Compact Full-Height Reader Modal ===== */
+    .modal-backdrop.reader-open {
+      padding: 10px;
+    }
+    .modal.reader-modal {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      height: 94vh;
+      max-height: 96vh;
+      padding: 10px 12px 10px;
+      overflow: hidden;
+    }
+    .modal.reader-modal .modal-head {
+      margin-bottom: 7px;
+      flex-shrink: 0;
+    }
+    .modal.reader-modal .modal-head h3 {
+      font-size: 1.04rem;
+    }
+    #modalBody.reader-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .reader-toolbar {
+      display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 7px 10px;
+      padding: 5px 7px;
       border-radius: 10px;
-      margin-bottom: 10px;
-    }
-    .reader-active-info {
-      font-size: 0.76rem;
-      color: var(--text-2);
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      flex-wrap: nowrap;
       min-width: 0;
     }
-    .reader-right-controls {
+    .rt-left {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-left: auto;
-      flex-wrap: wrap;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
     }
-    .reader-right-controls button, .reader-right-controls a.btn-link {
-      font-size: 0.76rem;
-      padding: 6px 9px;
-      border-radius: 8px;
+    .rt-sources {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .rt-src-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .rt-sources button {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+    .rt-sources button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .rt-auto-chip {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--success);
+      background: var(--success-soft);
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 140px;
+    }
+    .rt-auto-chip.done {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .rt-auto-chip.unsaved {
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    .rt-right {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .rt-right button, .rt-right a.btn-link {
+      height: 30px;
+      font-size: 0.73rem;
+      padding: 0 8px;
+      border-radius: 7px;
+      gap: 4px;
+    }
+    .rt-icon-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0 !important;
+      flex-shrink: 0;
     }
     .reader-theme-group {
       display: inline-flex;
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
+      border-radius: 7px;
       overflow: hidden;
     }
     .reader-theme-group button {
+      height: 28px;
       border: none;
       border-radius: 0;
-      padding: 5px 8px;
-      font-size: 0.72rem;
+      padding: 0 7px;
+      font-size: 0.7rem;
       background: var(--surface);
     }
     .reader-theme-group button.active {
@@ -1572,53 +1663,68 @@
     .quick-page-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      height: 30px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 4px 8px;
-      font-size: 0.74rem;
+      border-radius: 7px;
+      padding: 0 6px;
+      font-size: 0.7rem;
       color: var(--muted);
+      flex-shrink: 0;
     }
     .quick-page-input {
-      width: 50px;
+      width: 38px;
       background: transparent;
       border: none;
       outline: none;
       color: var(--success);
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
       text-align: center;
+      -moz-appearance: textfield;
+    }
+    .quick-page-input::-webkit-outer-spin-button,
+    .quick-page-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
 
     .borrow-notice {
       background: var(--warn-soft);
       border: 1px solid rgba(251, 191, 36, 0.35);
       color: var(--warn);
-      border-radius: 9px;
-      padding: 9px 12px;
-      font-size: 0.78rem;
-      margin-bottom: 10px;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.73rem;
+      margin-bottom: 6px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .borrow-notice a.btn-link {
+      padding: 4px 8px;
+      font-size: 0.72rem;
     }
 
     .reader-stage {
       position: relative;
       width: 100%;
-      border-radius: 10px;
+      flex: 1;
+      min-height: 0;
+      border-radius: 9px;
       overflow: hidden;
       background: #0b0d11;
     }
     .reader-frame {
       width: 100%;
-      height: 64vh;
-      min-height: 380px;
+      height: 100%;
+      min-height: 0;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 9px;
       background: #0b0d11;
       display: block;
     }
@@ -1636,7 +1742,7 @@
       font-size: 0.78rem;
       font-weight: 700;
       backdrop-filter: blur(8px);
-      opacity: 0.7;
+      opacity: 0.72;
     }
     .exit-fs-btn:hover { opacity: 1; border-color: var(--accent); }
     .reader-stage.is-fullscreen {
@@ -1659,13 +1765,57 @@
       display: inline-flex !important;
     }
     .reader-note {
-      margin-top: 9px;
-      font-size: 0.76rem;
+      margin-top: 6px;
+      font-size: 0.73rem;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 8px;
+      flex-shrink: 0;
+    }
+    .dd-theme-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .dd-theme-row .reader-theme-group {
+      flex: 1;
+    }
+    .dd-theme-row .reader-theme-group button {
+      flex: 1;
+    }
+
+    @media (max-width: 719px) {
+      .modal-backdrop.reader-open {
+        padding: 0;
+        align-items: flex-end;
+      }
+      .modal.reader-modal {
+        height: 98dvh;
+        max-height: 98dvh;
+        border-radius: 14px 14px 0 0;
+        border-bottom: none;
+        padding: 7px 7px 6px;
+      }
+      .modal.reader-modal .modal-head {
+        margin-bottom: 5px;
+      }
+      .modal.reader-modal .modal-head h3 {
+        font-size: 0.94rem;
+      }
+      .close-label { display: none; }
+      #closeModal { padding: 5px 7px; }
+      .reader-only-desktop { display: none !important; }
+      .reader-toolbar { padding: 4px 5px; gap: 4px; margin-bottom: 5px; }
+      .rt-auto-chip { max-width: 72px; font-size: 0.62rem; padding: 2px 5px; }
+      .rt-src-badge { font-size: 0.64rem; padding: 2px 6px; }
+      .rt-sources button { font-size: 0.64rem; padding: 3px 6px; }
+      .dl-label-text { display: none; }
+      .reader-note { display: none; }
+      .quick-page-wrap { padding: 0 5px; font-size: 0.66rem; }
+      .quick-page-input { width: 30px; font-size: 0.72rem; }
     }
 
     /* ===== Comments Sheet ===== */
@@ -1836,7 +1986,6 @@
       .toast { font-size: 0.79rem; padding: 8px 12px; }
       .modal-backdrop { padding: 6px; }
       .modal { padding: 12px; max-height: 96vh; }
-      .reader-frame { height: 62vh; min-height: 340px; }
       .modal-backdrop.ig-sheet-open { align-items: flex-end; padding: 0; }
       .modal.ig-modal {
         max-width: 100%;
@@ -1975,7 +2124,7 @@
         <h3 id="modalTitle">Reader &amp; Notes</h3>
         <button id="closeModal" type="button" class="btn-ghost" aria-label="Close modal">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          Close
+          <span class="close-label">Close</span>
         </button>
       </div>
       <div id="modalBody"></div>
@@ -2579,9 +2728,9 @@
       exitReaderFullscreen();
       state.activeReaderSessionId += 1;
       modalBody.innerHTML = "";
-      modalBody.classList.remove("ig-body");
-      modalBox.classList.remove("ig-modal", "explore-modal", "compact-modal");
-      backdrop.classList.remove("open", "ig-sheet-open");
+      modalBody.classList.remove("ig-body", "reader-body");
+      modalBox.classList.remove("ig-modal", "explore-modal", "compact-modal", "reader-modal");
+      backdrop.classList.remove("open", "ig-sheet-open", "reader-open");
       document.body.style.overflow = "";
     }
 
@@ -3774,14 +3923,14 @@
     function buildSourceTabsInnerHtml(book, activeSource, checkingAlt) {
       const hasG = Boolean(book.sources && book.sources.gutenberg && book.sources.gutenberg.editions.length);
       const hasA = Boolean(book.sources && book.sources.archive && book.sources.archive.iaId);
-      const best = book.preferredSource;
-      const gBtn = hasG
-        ? '<button type="button" data-src="gutenberg" class="' + (activeSource === "gutenberg" ? "active" : "") + '">Gutenberg (' + book.sources.gutenberg.editions.length + ')' + (best === "gutenberg" ? ' <span class="best-tag">Best</span>' : "") + '</button>'
-        : '<button type="button" disabled>' + (checkingAlt ? "Checking Gutenberg..." : "No Gutenberg") + '</button>';
-      const aBtn = hasA
-        ? '<button type="button" data-src="archive" class="' + (activeSource === "archive" ? "active" : "") + '">Archive (' + book.sources.archive.iaIds.length + ')' + (best === "archive" ? ' <span class="best-tag">Best</span>' : "") + '</button>'
-        : '<button type="button" disabled>' + (checkingAlt ? "Checking Archive..." : "No Archive") + '</button>';
-      return '<span style="font-size:0.73rem;color:var(--muted);font-weight:600;">Source:</span>' + gBtn + aBtn;
+      if (hasG && hasA) {
+        return (
+          '<button type="button" data-src="gutenberg" class="' + (activeSource === "gutenberg" ? "active" : "") + '">Gutenberg</button>' +
+          '<button type="button" data-src="archive" class="' + (activeSource === "archive" ? "active" : "") + '">Archive</button>'
+        );
+      }
+      const label = activeSource === "gutenberg" ? "Gutenberg" : "Archive";
+      return '<span class="rt-src-badge" title="' + (checkingAlt ? "Checking alternate source..." : label + " edition") + '">' + label + (checkingAlt ? " ·" : "") + '</span>';
     }
 
     function wireSourceTabs(book, sessionId) {
@@ -3794,10 +3943,12 @@
 
     function applyPageToUrl(formatKey, baseUrl, pageNum) {
       const p = Number(pageNum || 0);
-      if (!p || p <= 0) return baseUrl;
-      const clean = baseUrl.split("#")[0];
-      if (formatKey === "flipbook") return clean + "#page/n" + p + "/mode/1up";
-      if (formatKey === "pdf") return clean + "#page=" + p;
+      const clean = String(baseUrl || "").split("#")[0];
+      if (formatKey === "flipbook") {
+        // Always open Archive BookReader in full-width single-page 1up mode (prevents narrow vertical thumbnail strip on phones)
+        return p > 0 ? clean + "#page/n" + p + "/mode/1up" : clean + "#mode/1up";
+      }
+      if (formatKey === "pdf" && p > 0) return clean + "#page=" + p;
       return baseUrl;
     }
 
@@ -3812,44 +3963,40 @@
     }
 
     function refreshReaderSaveBtn(book) {
-      const btn = document.getElementById("readerLibBtn");
-      const doneBtn = document.getElementById("readerDoneBtn");
-      if (btn && book) {
-        const isSaved = Boolean(state.library[book.id]);
+      const isSaved = Boolean(book && state.library[book.id]);
+      const isDone = Boolean(book && state.bookmarks[book.id] && state.bookmarks[book.id].finished);
+
+      [document.getElementById("readerLibBtn"), document.getElementById("ddLibBtn")].forEach(btn => {
+        if (!btn) return;
         btn.classList.toggle("btn-danger", isSaved);
         btn.innerHTML = isSaved ? (ICONS.trash + " Remove") : (ICONS.bookmark + " Save");
         btn.title = isSaved ? "Remove from My Library" : "Save to My Library";
-      }
-      if (doneBtn && book) {
-        const isDone = Boolean(state.bookmarks[book.id] && state.bookmarks[book.id].finished);
-        doneBtn.classList.toggle("active", isDone);
-        doneBtn.style.borderColor = isDone ? "var(--accent)" : "";
-        doneBtn.style.color = isDone ? "var(--accent)" : "";
-        doneBtn.innerHTML = isDone ? (ICONS.check + " Finished") : "Mark Done";
-      }
+      });
+
+      [document.getElementById("readerDoneBtn"), document.getElementById("ddDoneBtn")].forEach(btn => {
+        if (!btn) return;
+        btn.classList.toggle("active", isDone);
+        btn.style.borderColor = isDone ? "var(--accent)" : "";
+        btn.style.color = isDone ? "var(--accent)" : "";
+        btn.innerHTML = isDone ? (ICONS.check + " Finished") : "Mark Done";
+      });
     }
 
     function refreshReaderActiveInfoOnly(bookId) {
       const chipEl = document.getElementById("readerAutoChip");
       if (!chipEl) return;
       if (!state.library[bookId]) {
-        chipEl.textContent = "Not in Library";
-        chipEl.className = "resume-chip";
-        chipEl.style.color = "var(--muted)";
-        chipEl.style.background = "var(--surface)";
+        chipEl.textContent = "Unsaved";
+        chipEl.className = "rt-auto-chip unsaved";
         return;
       }
-      const label = getBookmarkLabel(state.bookmarks[bookId]);
-      chipEl.style.color = "";
-      chipEl.style.background = "";
-      chipEl.className = "resume-chip" + (state.bookmarks[bookId] && state.bookmarks[bookId].finished ? " done" : "");
-      chipEl.textContent = label ? "Saved • " + label : "Auto-saved";
+      const bm = state.bookmarks[bookId];
+      const label = getBookmarkLabel(bm);
+      chipEl.className = "rt-auto-chip" + (bm && bm.finished ? " done" : "");
+      chipEl.textContent = label || "Saved";
     }
 
     function refreshReaderActiveInfo(formatLabel, copyLabel, bookId) {
-      const infoEl = document.getElementById("readerActiveInfo");
-      if (!infoEl) return;
-      infoEl.innerHTML = '<span>' + escapeHtml((formatLabel || "Reader") + " • " + copyLabel) + '</span><span class="resume-chip" id="readerAutoChip"></span>';
       refreshReaderActiveInfoOnly(bookId);
     }
 
@@ -3865,8 +4012,11 @@
       modalBody.classList.remove("ig-body");
       modalBox.classList.remove("ig-modal", "explore-modal", "compact-modal");
       backdrop.classList.remove("ig-sheet-open");
+      modalBox.classList.add("reader-modal");
+      modalBody.classList.add("reader-body");
+      backdrop.classList.add("open", "reader-open");
+      document.body.style.overflow = "hidden";
       modalTitle.textContent = book.title;
-      backdrop.classList.add("open");
 
       const savedBm = state.bookmarks[book.id] || null;
       const useSavedBm = !opts.isSwitch && Boolean(savedBm);
@@ -3902,19 +4052,20 @@
         externalPageUrl = ed.pageUrl;
         externalPageLabel = "Gutenberg Page ↗";
         const bestDl = ed.epubUrl || ed.htmlUrl || ed.txtUrl || ed.pageUrl;
-        downloadBtnHtml = '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(bestDl)) + '" target="_blank" rel="noopener">' + ICONS.download + ' ' + (ed.epubUrl ? "EPUB" : ed.htmlUrl ? "HTML" : "TXT") + '</a>';
+        const dlLabel = ed.epubUrl ? "EPUB" : ed.htmlUrl ? "HTML" : "TXT";
+        downloadBtnHtml = '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(bestDl)) + '" target="_blank" rel="noopener" title="Download ' + dlLabel + '">' + ICONS.download + '<span class="dl-label-text"> ' + dlLabel + '</span></a>';
         if (eds.length > 1) editionOptionsHtml = eds.map((e, i) => '<option value="' + e.gId + '"' + (e.gId === ed.gId ? " selected" : "") + '>Gutenberg Copy ' + (i + 1) + '</option>').join("");
       } else {
         modalBody.innerHTML =
-          '<div class="source-switcher"><div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", needsAltCheck) + '</div></div>' +
-          '<p style="color:var(--muted);font-size:0.9rem;padding:28px 0;text-align:center;">Loading Internet Archive edition...</p>';
+          '<div class="reader-toolbar"><div class="rt-left"><div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", needsAltCheck) + '</div><span class="rt-auto-chip unsaved">Loading...</span></div></div>' +
+          '<div class="reader-stage" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.88rem;">Loading Internet Archive edition...</div>';
         wireSourceTabs(book, sessionId);
         const targetIa = opts.editionId || (useSavedBm && savedBm.source === "archive" ? savedBm.editionId : null);
         const info = await findBestOpenArchiveEdition(book, targetIa);
         if (state.activeReaderSessionId !== sessionId) return;
         if (!info || !info.iaId) {
           modalBody.innerHTML =
-            '<div class="source-switcher"><div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div></div>' +
+            '<div class="reader-toolbar"><div class="rt-left"><div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div></div></div>' +
             '<p style="color:var(--danger);font-size:0.9rem;padding:24px 0;">Archive copy load nahi ho saki. Doosra source ya edition try karein.</p>';
           wireSourceTabs(book, sessionId);
           return;
@@ -3927,10 +4078,10 @@
         externalPageUrl = info.detailsUrl;
         externalPageLabel = "Archive Page ↗";
         downloadBtnHtml = info.bestDownloadUrl
-          ? '<button type="button" id="readerDownloadBtn" class="btn-primary" data-dl="' + escapeHtml(safeUrl(info.bestDownloadUrl)) + '">' + ICONS.download + ' ' + escapeHtml(info.bestFormatLabel) + '</button>'
-          : '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(info.detailsUrl)) + '" target="_blank" rel="noopener">Archive ↗</a>';
+          ? '<button type="button" id="readerDownloadBtn" class="btn-primary" data-dl="' + escapeHtml(safeUrl(info.bestDownloadUrl)) + '" title="Download ' + escapeHtml(info.bestFormatLabel) + '">' + ICONS.download + '<span class="dl-label-text"> ' + escapeHtml(info.bestFormatLabel) + '</span></button>'
+          : '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(info.detailsUrl)) + '" target="_blank" rel="noopener" title="Open on Archive">↗</a>';
         if (info.isBorrowRestricted) {
-          borrowBannerHtml = '<div class="borrow-notice"><span>This Archive copy uses Lending/Borrow mode. Open on Archive.org for free borrow or switch edition in ☰ menu.</span><a class="btn-link" href="' + escapeHtml(safeUrl(info.detailsUrl)) + '" target="_blank" rel="noopener">Open on Archive</a></div>';
+          borrowBannerHtml = '<div class="borrow-notice"><span>Lending/Borrow mode — open Archive.org for free borrow.</span><a class="btn-link" href="' + escapeHtml(safeUrl(info.detailsUrl)) + '" target="_blank" rel="noopener">Open</a></div>';
         }
         if (iaIds.length > 1) editionOptionsHtml = iaIds.map((id, i) => '<option value="' + escapeHtml(id) + '"' + (id === info.iaId ? " selected" : "") + '>Archive Copy ' + (i + 1) + (i === 0 ? " (Best)" : "") + '</option>').join("");
       }
@@ -3945,84 +4096,122 @@
 
       const initialUrl = currentFormat ? (activeSource === "archive" ? applyPageToUrl(currentFormat.key, currentFormat.url, resumePage) : currentFormat.url) : "";
       const copyHtml = editionOptionsHtml ? '<div class="dd-section"><span class="dd-label">Change Copy / Edition</span><select id="ddEditionSelect" class="dd-select">' + editionOptionsHtml + '</select></div>' : "";
-      const autoSaveSectionHtml = activeSource === "gutenberg"
-        ? '<div class="dd-section"><span class="dd-label">Auto-Save Active</span><div class="dd-save-hint">Scroll position automatically save hoti rehti hai. Reader ke upar se aap jab chahein Library se Remove bhi kar sakte hain.</div></div>'
-        : '<div class="dd-section"><span class="dd-label">Auto-Save Page</span><div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;">Last Page:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /></div><div class="dd-save-hint">Page number dalte hi auto-save hoga; Enter dabane par direct wahi page khulega.</div><div class="dd-save-msg" id="ddSaveMsg"></div></div>';
 
-      const gutenbergControlsHtml = activeSource === "gutenberg"
-        ? '<div class="reader-theme-group" role="group" aria-label="Reader theme">' +
+      const ddThemeSectionHtml = activeSource === "gutenberg"
+        ? '<div class="dd-section"><span class="dd-label">Reading Theme &amp; Font</span>' +
+            '<div class="dd-theme-row">' +
+              '<div class="reader-theme-group" role="group" aria-label="Reader theme">' +
+                '<button type="button" data-rtheme="dark" class="' + (state.readerPrefs.theme === "dark" ? "active" : "") + '">Dark</button>' +
+                '<button type="button" data-rtheme="sepia" class="' + (state.readerPrefs.theme === "sepia" ? "active" : "") + '">Sepia</button>' +
+                '<button type="button" data-rtheme="light" class="' + (state.readerPrefs.theme === "light" ? "active" : "") + '">Light</button>' +
+              '</div>' +
+              '<button type="button" class="dd-font-dec" title="Decrease font size">A−</button>' +
+              '<button type="button" class="dd-font-inc" title="Increase font size">A+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dd-section"><span class="dd-label">Auto-Save Active</span><div class="dd-save-hint">Gutenberg scroll position automatically save hoti rehti hai.</div></div>'
+        : '<div class="dd-section"><span class="dd-label">Save Page Number</span>' +
+            '<div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;">Page #:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /><button type="button" id="ddJumpBtn" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;">Go</button></div>' +
+            '<div class="dd-save-hint">Browser security (cross-origin iframe) ki wajah se Archive.org page number auto-read allow nahi karta. Yahan page number dal kar save karein aur agli baar wahin se khulega.</div>' +
+            '<div class="dd-save-msg" id="ddSaveMsg"></div>' +
+          '</div>';
+
+      const inlineControlsHtml = activeSource === "gutenberg"
+        ? '<div class="reader-theme-group reader-only-desktop" role="group" aria-label="Reader theme">' +
             '<button type="button" data-rtheme="dark" class="' + (state.readerPrefs.theme === "dark" ? "active" : "") + '">Dark</button>' +
             '<button type="button" data-rtheme="sepia" class="' + (state.readerPrefs.theme === "sepia" ? "active" : "") + '">Sepia</button>' +
             '<button type="button" data-rtheme="light" class="' + (state.readerPrefs.theme === "light" ? "active" : "") + '">Light</button>' +
           '</div>' +
-          '<button type="button" id="fontDecBtn" title="Decrease font size">A−</button>' +
-          '<button type="button" id="fontIncBtn" title="Increase font size">A+</button>'
-        : '<label class="quick-page-wrap" title="Last page auto-save">Pg <input type="number" id="quickPageInput" class="quick-page-input" min="1" placeholder="#" value="' + (resumePage > 0 ? resumePage : "") + '" /></label>';
+          '<button type="button" class="reader-only-desktop dd-font-dec" title="Decrease font size">A−</button>' +
+          '<button type="button" class="reader-only-desktop dd-font-inc" title="Increase font size">A+</button>'
+        : '<label class="quick-page-wrap" title="Enter page # to save (press Enter to jump)">Pg<input type="number" id="quickPageInput" class="quick-page-input" min="1" placeholder="#" value="' + (resumePage > 0 ? resumePage : "") + '" /></label>';
 
       modalBody.innerHTML =
-        '<div class="source-switcher">' +
-          '<div class="source-tabs" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, activeSource, needsAltCheck) + '</div>' +
-          '<div class="menu-anchor" id="readerMenuWrap">' +
-            '<button type="button" id="readerMenuBtn" class="menu-box-btn" aria-label="Reader Settings" title="Format, Copy &amp; Progress">☰</button>' +
-            '<div class="reader-dropdown" id="readerDropdown">' +
-              '<div class="dd-section"><span class="dd-label">View Format</span><div class="dd-list" id="ddFormatList">' +
-                formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (currentFormat && f.key === currentFormat.key ? "active" : "") + '">' + escapeHtml(f.label) + '</button>').join("") +
-                '<a class="btn-link" href="' + escapeHtml(safeUrl(externalPageUrl)) + '" target="_blank" rel="noopener">' + escapeHtml(externalPageLabel) + '</a>' +
-              '</div></div>' + copyHtml + autoSaveSectionHtml +
+        '<div class="reader-toolbar">' +
+          '<div class="rt-left">' +
+            '<div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, activeSource, needsAltCheck) + '</div>' +
+            '<span class="rt-auto-chip" id="readerAutoChip"></span>' +
+          '</div>' +
+          '<div class="rt-right">' +
+            inlineControlsHtml +
+            '<button type="button" id="readerDoneBtn" class="reader-only-desktop" title="Mark as finished">Mark Done</button>' +
+            '<button type="button" id="readerLibBtn" class="reader-only-desktop" title="Remove or Save in Library"></button>' +
+            '<button type="button" id="readerShareBtn" class="rt-icon-btn reader-only-desktop" title="Share book" aria-label="Share book">' + ICONS.share + '</button>' +
+            '<button type="button" id="readerFsBtn" class="rt-icon-btn" title="Full Screen" aria-label="Full Screen">⛶</button>' +
+            downloadBtnHtml +
+            '<div class="menu-anchor" id="readerMenuWrap">' +
+              '<button type="button" id="readerMenuBtn" class="rt-icon-btn menu-box-btn" aria-label="More reader options" title="Options, Format &amp; Actions">☰</button>' +
+              '<div class="reader-dropdown" id="readerDropdown">' +
+                '<div class="dd-section"><span class="dd-label">Library &amp; Actions</span><div class="dd-list">' +
+                  '<button type="button" id="ddDoneBtn">Mark Done</button>' +
+                  '<button type="button" id="ddLibBtn"></button>' +
+                  '<button type="button" id="ddShareBtn">' + ICONS.share + ' Share Book</button>' +
+                '</div></div>' +
+                '<div class="dd-section"><span class="dd-label">View Format</span><div class="dd-list" id="ddFormatList">' +
+                  formats.map(f => '<button type="button" data-fmt="' + escapeHtml(f.key) + '" class="' + (currentFormat && f.key === currentFormat.key ? "active" : "") + '">' + escapeHtml(f.label) + '</button>').join("") +
+                  '<a class="btn-link" href="' + escapeHtml(safeUrl(externalPageUrl)) + '" target="_blank" rel="noopener">' + escapeHtml(externalPageLabel) + '</a>' +
+                '</div></div>' +
+                copyHtml +
+                ddThemeSectionHtml +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>' +
         borrowBannerHtml +
-        '<div class="reader-action-row">' +
-          '<div class="reader-active-info" id="readerActiveInfo"></div>' +
-          '<div class="reader-right-controls">' +
-            gutenbergControlsHtml +
-            '<button type="button" id="readerDoneBtn" title="Mark as finished">Mark Done</button>' +
-            '<button type="button" id="readerLibBtn" title="Remove or Save in Library"></button>' +
-            '<button type="button" id="readerShareBtn" title="Share book" aria-label="Share book">' + ICONS.share + '</button>' +
-            '<button type="button" id="readerFsBtn" title="Full Screen">⛶ Full</button>' +
-            downloadBtnHtml +
-          '</div>' +
-        '</div>' +
         '<div class="reader-stage" id="readerStage">' +
           '<button type="button" id="exitFsBtn" class="exit-fs-btn">✕ Exit Full Screen</button>' +
           (initialUrl
             ? '<iframe id="readerFrame" class="reader-frame" ' + (activeSource === "gutenberg" ? 'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' : 'allowfullscreen') + ' src="' + escapeHtml(initialUrl) + '" title="' + escapeHtml(book.title) + '"></iframe>'
             : '<p style="color:var(--muted);padding:20px;">Use Download above to open this file.</p>') +
         '</div>' +
-        '<div class="reader-note"><span>Auto-saves to My Library — click Remove above anytime.</span><span>' + escapeHtml(book.author) + '</span></div>';
+        '<div class="reader-note"><span>' + escapeHtml((currentFormat ? currentFormat.label : "Reader") + " • " + currentCopyLabel) + '</span><span>' + escapeHtml(book.author) + '</span></div>';
 
-      refreshReaderActiveInfo(currentFormat ? currentFormat.label : "Download Only", currentCopyLabel, book.id);
+      refreshReaderActiveInfoOnly(book.id);
       refreshReaderSaveBtn(book);
       wireSourceTabs(book, sessionId);
 
       const frameEl = document.getElementById("readerFrame");
       const menuBtn = document.getElementById("readerMenuBtn");
       const dropdown = document.getElementById("readerDropdown");
+      const closeDd = () => { dropdown.classList.remove("open"); menuBtn.classList.remove("open"); };
 
-      document.getElementById("readerLibBtn").onclick = () => toggleSave(book);
-      document.getElementById("readerDoneBtn").onclick = () => toggleFinished(book);
+      [document.getElementById("readerLibBtn"), document.getElementById("ddLibBtn")].forEach(b => {
+        if (b) b.onclick = () => { toggleSave(book); };
+      });
+      [document.getElementById("readerDoneBtn"), document.getElementById("ddDoneBtn")].forEach(b => {
+        if (b) b.onclick = () => { toggleFinished(book); };
+      });
+      [document.getElementById("readerShareBtn"), document.getElementById("ddShareBtn")].forEach(b => {
+        if (b) b.onclick = () => openShareModal(book);
+      });
 
       // Gutenberg: Theme, Font size, Scroll restore & Auto-save
       if (activeSource === "gutenberg") {
+        const syncThemeBtns = () => {
+          modalBody.querySelectorAll("[data-rtheme]").forEach(b => b.classList.toggle("active", b.dataset.rtheme === state.readerPrefs.theme));
+        };
         modalBody.querySelectorAll("[data-rtheme]").forEach(btn => {
           btn.onclick = () => {
             state.readerPrefs.theme = btn.dataset.rtheme;
             safeWriteStorage("ob_reader_prefs", state.readerPrefs);
-            modalBody.querySelectorAll("[data-rtheme]").forEach(b => b.classList.toggle("active", b.dataset.rtheme === state.readerPrefs.theme));
+            syncThemeBtns();
             applyGutenbergIframePrefs(frameEl);
           };
         });
-        document.getElementById("fontDecBtn").onclick = () => {
-          state.readerPrefs.fontSize = Math.max(14, state.readerPrefs.fontSize - 1);
-          safeWriteStorage("ob_reader_prefs", state.readerPrefs);
-          applyGutenbergIframePrefs(frameEl);
-        };
-        document.getElementById("fontIncBtn").onclick = () => {
-          state.readerPrefs.fontSize = Math.min(26, state.readerPrefs.fontSize + 1);
-          safeWriteStorage("ob_reader_prefs", state.readerPrefs);
-          applyGutenbergIframePrefs(frameEl);
-        };
+        modalBody.querySelectorAll(".dd-font-dec").forEach(btn => {
+          btn.onclick = () => {
+            state.readerPrefs.fontSize = Math.max(14, state.readerPrefs.fontSize - 1);
+            safeWriteStorage("ob_reader_prefs", state.readerPrefs);
+            applyGutenbergIframePrefs(frameEl);
+          };
+        });
+        modalBody.querySelectorAll(".dd-font-inc").forEach(btn => {
+          btn.onclick = () => {
+            state.readerPrefs.fontSize = Math.min(26, state.readerPrefs.fontSize + 1);
+            safeWriteStorage("ob_reader_prefs", state.readerPrefs);
+            applyGutenbergIframePrefs(frameEl);
+          };
+        });
 
         if (frameEl) {
           let scrollTimer = null;
@@ -4068,11 +4257,12 @@
         }
       }
 
-      // Archive: page input + postMessage
+      // Archive: manual page input + Go button + postMessage fallback
       if (activeSource === "archive") {
         let pageTimer = null;
         const quickInp = document.getElementById("quickPageInput");
         const ddInp = document.getElementById("ddPageInput");
+        const ddJumpBtn = document.getElementById("ddJumpBtn");
         const msgEl = document.getElementById("ddSaveMsg");
 
         const syncArchivePage = (val, jumpIframe = false) => {
@@ -4087,7 +4277,7 @@
           }, false);
           refreshReaderSaveBtn(book);
           refreshReaderActiveInfoOnly(book.id);
-          if (msgEl && p > 0) { msgEl.textContent = "Page " + p + " auto-saved!"; msgEl.style.display = "block"; }
+          if (msgEl && p > 0) { msgEl.textContent = "Page " + p + " saved!"; msgEl.style.display = "block"; }
           if (jumpIframe && frameEl && currentFormat && p > 0) {
             frameEl.src = applyPageToUrl(currentFormat.key, currentFormat.url, p);
           }
@@ -4099,6 +4289,7 @@
         };
         wirePageInput(quickInp);
         wirePageInput(ddInp);
+        if (ddJumpBtn && ddInp) ddJumpBtn.onclick = () => { syncArchivePage(ddInp.value, true); closeDd(); };
 
         const onArchiveMsg = e => {
           if (e.origin !== "https://archive.org" || state.activeReaderSessionId !== sessionId || state.activeReaderRemoved) return;
@@ -4128,15 +4319,12 @@
           btn.classList.add("active");
           autoSaveReadingProgress(book, { source: activeSource, editionId: activeEditionId, formatKey: chosen.key }, false);
           if (frameEl) frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, resumePage) : chosen.url;
-          refreshReaderActiveInfo(chosen.label, currentCopyLabel, book.id);
-          dropdown.classList.remove("open");
-          menuBtn.classList.remove("open");
+          refreshReaderActiveInfoOnly(book.id);
+          closeDd();
         };
       });
       const edSel = document.getElementById("ddEditionSelect");
       if (edSel) edSel.onchange = () => openInAppReader(book, { source: activeSource, editionId: edSel.value, isSwitch: true });
-      const rsBtn = document.getElementById("readerShareBtn");
-      if (rsBtn) rsBtn.onclick = () => openShareModal(book);
       const fsBtn = document.getElementById("readerFsBtn"), exitFsBtn = document.getElementById("exitFsBtn");
       if (fsBtn) fsBtn.onclick = enterReaderFullscreen;
       if (exitFsBtn) exitFsBtn.onclick = exitReaderFullscreen;
@@ -4311,7 +4499,9 @@
 
     function renderCommentSheet(book, list, loading = false) {
       cleanupActiveReader();
-      modalBox.classList.remove("explore-modal", "compact-modal");
+      modalBox.classList.remove("explore-modal", "compact-modal", "reader-modal");
+      modalBody.classList.remove("reader-body");
+      backdrop.classList.remove("reader-open");
       modalBox.classList.add("ig-modal");
       modalBody.classList.add("ig-body");
       backdrop.classList.add("open", "ig-sheet-open");
@@ -4623,10 +4813,46 @@
       if (!document.getElementById("searchShell").contains(e.target)) recentDropdown.classList.remove("open");
     });
     window.addEventListener("pagehide", cleanupActiveReader);
+    const siteHeaderEl = document.querySelector(".site-header");
+    let lastScrollY = window.scrollY || 0;
+    let scrollTicking = false;
+    function updateHeaderOnScroll() {
+      scrollTicking = false;
+      const curY = Math.max(0, window.scrollY || 0);
+      scrollTopBtn.classList.toggle("show", curY > 480);
+
+      if (!siteHeaderEl) return;
+      const keepVisible =
+        curY <= 48 ||
+        backdrop.classList.contains("open") ||
+        recentDropdown.classList.contains("open") ||
+        document.activeElement === searchInput;
+
+      if (keepVisible) {
+        siteHeaderEl.classList.remove("header-hidden");
+        lastScrollY = curY;
+        return;
+      }
+
+      const delta = curY - lastScrollY;
+      if (delta > 10 && curY > 80) {
+        siteHeaderEl.classList.add("header-hidden");
+        lastScrollY = curY;
+      } else if (delta < -8) {
+        siteHeaderEl.classList.remove("header-hidden");
+        lastScrollY = curY;
+      }
+    }
     window.addEventListener("scroll", () => {
-      scrollTopBtn.classList.toggle("show", window.scrollY > 480);
+      if (!scrollTicking) {
+        scrollTicking = true;
+        window.requestAnimationFrame(updateHeaderOnScroll);
+      }
     }, { passive: true });
-    scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTopBtn.onclick = () => {
+      if (siteHeaderEl) siteHeaderEl.classList.remove("header-hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
     document.getElementById("closeModal").onclick = closeAnyModal;
     backdrop.addEventListener("click", e => { if (e.target === backdrop) closeAnyModal(); });
