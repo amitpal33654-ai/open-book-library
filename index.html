@@ -15,11 +15,11 @@
   <meta property="og:description" content="Explore, read, and download free books across Internet Archive, Open Library, and Project Gutenberg." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="preconnect" href="https://archive.org" crossorigin />
   <link rel="preconnect" href="https://openlibrary.org" crossorigin />
   <link rel="preconnect" href="https://covers.openlibrary.org" crossorigin />
-  <link rel="dns-prefetch" href="https://gutendex.com" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"OpenBook Feed","description":"Free open-access digital library for Hindi, English, and global books."}</script>
   <script>
     (function(){
@@ -2238,22 +2238,97 @@
     ];
 
     const CATEGORIES = [
-      {key:"all",label:"All Subjects",short:"All",ol:"classic",ia:"books",gut:""},
-      {key:"literature",label:"Literature & Novels",short:"Literature",ol:"literature",ia:"(literature OR novel OR fiction)",gut:"fiction"},
-      {key:"history",label:"History",short:"History",ol:"history",ia:"history",gut:"history"},
-      {key:"philosophy",label:"Philosophy & Religion",short:"Philosophy",ol:"philosophy",ia:"(philosophy OR religion OR spirituality)",gut:"philosophy"},
-      {key:"science",label:"Science & Biology",short:"Science",ol:"science",ia:"(science OR biology OR botany OR zoology)",gut:"science"},
-      {key:"ayurveda",label:"Ayurveda & Traditional",short:"Ayurveda",ol:"ayurveda",ia:"(ayurveda OR herbal OR traditional medicine)",gut:"medicine"},
-      {key:"medical",label:"Medical & Health",short:"Medical",ol:"medicine",ia:"(medicine OR medical OR health)",gut:"medicine"},
-      {key:"poetry",label:"Poetry & Drama",short:"Poetry",ol:"poetry",ia:"(poetry OR drama OR shayari)",gut:"poetry"},
-      {key:"psychology",label:"Psychology & Self-Help",short:"Psychology",ol:"psychology",ia:"psychology",gut:"psychology"},
-      {key:"tech",label:"Computer & Tech",short:"Tech",ol:"technology",ia:"(computer OR engineering OR technology)",gut:"technology"},
-      {key:"physics_math",label:"Physics & Maths",short:"Physics & Math",ol:"mathematics",ia:"(physics OR mathematics OR chemistry)",gut:"mathematics"},
-      {key:"biography",label:"Biography",short:"Biography",ol:"biography",ia:"biography",gut:"biography"},
-      {key:"economics",label:"Economics & Business",short:"Economics",ol:"economics",ia:"(economics OR business OR finance)",gut:"economics"},
-      {key:"law_politics",label:"Law & Politics",short:"Law & Politics",ol:"politics",ia:"(law OR politics OR constitution)",gut:"politics"},
-      {key:"art",label:"Art & Music",short:"Art",ol:"art",ia:"(art OR music OR architecture)",gut:"art"},
-      {key:"children",label:"Children & Stories",short:"Children",ol:"children",ia:"(children stories OR fairy tales)",gut:"children"}
+      {key:"all",label:"All Subjects",short:"All",ol:"classic",ia:"",gut:""},
+      {
+        key:"literature",label:"Literature & Novels",short:"Literature",ol:"literature",
+        ia:"(title:(novel OR literature OR story OR stories OR fiction OR upanyas OR kahani) OR subject:(literature OR fiction OR novels))",gut:"fiction",
+        inc:/(literatur\w*|novel\w*|fiction|story|stories|classic\w*|upanyas|kahani|katha|tale\w*|romance|mystery|thriller|उपन्यास|कहानी|साहित्य|कथा)/i,
+        exc:/\b(calculus|algebra|anatomy|pharmacology|programming|javascript|python)\b/i
+      },
+      {
+        key:"history",label:"History",short:"History",ol:"history -subject:fiction",
+        ia:"(title:(history OR historical OR civilization OR empire OR ancient OR war OR itihas OR itihasa) OR subject:(history OR \"ancient history\" OR \"indian history\")) AND -subject:(fiction OR poetry)",gut:"history",
+        inc:/(histor\w*|ancie\w*|empire|civiliz\w*|chronicle|revolution|dynasty|freedom|independence|war\b|itihas\w*|इतिहास|साम्राज्य|सभ्यता|स्वतंत्रता)/i,
+        exc:/\b(fiction|novel|poetry|poems|calculus|programming|anatomy)\b/i
+      },
+      {
+        key:"philosophy",label:"Philosophy & Religion",short:"Philosophy",ol:"philosophy -subject:fiction",
+        ia:"(title:(philosophy OR gita OR upanishad OR vedanta OR yoga OR spirituality OR ethics OR darshan) OR subject:(philosophy OR religion OR spirituality OR vedanta))",gut:"philosophy",
+        inc:/(philosoph\w*|relig\w*|spirit\w*|gita|ved\w*|upanishad|buddh\w*|islam\w*|bible|quran|ethics|metaphysic\w*|logic|darshan|yoga|geeta|दर्शन|गीता|उपनिषद|वेद|योग|अध्यात्म)/i,
+        exc:/\b(javascript|python|calculus|algebra|anatomy|pharmacology)\b/i
+      },
+      {
+        key:"science",label:"Science & Biology",short:"Science",ol:"science -subject:fiction",
+        ia:"(title:(science OR biology OR botany OR zoology OR ecology OR astronomy OR evolution OR vigyan) OR subject:(science OR biology OR botany OR zoology OR astronomy)) AND -subject:(fiction OR religion)",gut:"science",
+        inc:/(scien\w*|biolog\w*|ecolog\w*|botan\w*|zoolog\w*|astron\w*|evolut\w*|genetic\w*|darwin|nature|cosmos|planet|cell\b|vigyan|jiv|वनस्पति|जीव|विज्ञान|खगोल)/i,
+        exc:/\b(science fiction|sci-fi|novel|poetry|vrat katha|tantra|mantra|islamic|quran|hadith)\b/i
+      },
+      {
+        key:"ayurveda",label:"Ayurveda & Traditional",short:"Ayurveda",ol:"ayurveda",
+        ia:"(title:(ayurveda OR ayurvedic OR charaka OR sushruta OR ashtanga OR astanga OR nighantu OR herbal OR unani) OR subject:(ayurveda OR \"indian medicine\" OR herbal OR unani))",gut:"",
+        inc:/(ayurved\w*|charak\w*|sushrut\w*|vagbhat\w*|ashtang\w*|astang\w*|hrday\w*|hriday\w*|nighantu|bhavaprakash\w*|madhav\w*|rasashastra|dravyaguna|panchakarma|herbal|unani|homeopath\w*|naturopath\w*|vanaspati|jadibuti|jadi.?buti|chikitsa|आयुर्वेद|चरक|सुश्रुत|अष्टांग|निघण्टु|हृदय|चिकित्सा|वनस्पति|यूनानी)/i,
+        exc:/(stotram|rudrayamala|kunjika|kavach|chalisa|ravan[\s_]+samhita|tantra|mantra|indrajaal|islamic|quran|hadith|calculus|quantum|programming)/i
+      },
+      {
+        key:"medical",label:"Medical & Health",short:"Medical",ol:"medicine -subject:fiction",
+        ia:"(title:(medicine OR medical OR anatomy OR physiology OR pathology OR pharmacology OR surgery OR mbbs OR clinical OR nursing OR cardiology OR chikitsa) OR subject:(medicine OR medical OR anatomy OR pathology OR pharmacology OR surgery OR nursing)) AND -subject:(fiction OR magic OR occult OR astrology OR drawing)",gut:"medicine",
+        inc:/(medic\w*|health\w*|anatom\w*|physiolog\w*|patholog\w*|pharmac\w*|surger\w*|surgical|clinic\w*|diseas\w*|mbbs|chaurasia|bdc\w*|doctor\w*|nurs\w*|cardiol\w*|neurol\w*|pediatr\w*|paediatr\w*|gynecol\w*|obstetric\w*|biochem\w*|microbiolog\w*|immunol\w*|hematol\w*|radiol\w*|orthop\w*|dermatol\w*|ophthalm\w*|psychiatr\w*|therap\w*|diagnos\w*|hospital\w*|chikitsa|swasthya|rog\b|चिकित्सा|स्वास्थ्य|रोग|शरीर)/i,
+        exc:/(magic|occult|witchcraft|sorcery|talmud|cabala|astrolog|horoscope|palmistry|drawing course|artistic anatomy|nudes|dictionary|vocabulary|vrat[\s_]+katha|ravan[\s_]+samhita|indrajaal|islamic|quran|hadith|namaz|\bghost\b|vampire|jekyll|time machine|bell jar|\bnovel\b|\bfiction\b)/i
+      },
+      {
+        key:"poetry",label:"Poetry & Drama",short:"Poetry",ol:"poetry",
+        ia:"(title:(poetry OR poems OR verse OR anthology OR shayari OR ghazal OR kavita OR kavya OR dohe OR geet) OR subject:(poetry OR poems OR shayari OR ghazal OR \"hindi poetry\" OR \"urdu poetry\")) AND -subject:(medicine OR ayurveda OR mathematics)",gut:"poetry",
+        inc:/(poet\w*|poem\w*|verse\w*|sonnet\w*|kavita|kavya|kavi|shayari|shayeri|ghazal|sher\b|nazm|dohe|doha|geet|chaupai|rubaiyat|lyric\w*|ballad\w*|ode\b|haiku|antholog\w*|ramcharitmanas|gitanjali|कविता|काव्य|कवि|शायरी|ग़ज़ल|दोहे|गीत|छंद|रामचरितमानस)/i,
+        exc:/(ayurved\w*|hrdayam|charak\w*|sushrut\w*|indrajaal|tantra|mantra|magic|medical|anatomy|islamic|quran|hadith|fiqh|masail|dictionary|calculus|algebra|physics|compendiums)/i
+      },
+      {
+        key:"psychology",label:"Psychology & Self-Help",short:"Psychology",ol:"psychology -subject:fiction",
+        ia:"(title:(psychology OR mindset OR habits OR cognitive OR behavioral OR therapy OR manovigyan) OR subject:(psychology OR psychoanalysis OR \"self-help\")) AND -subject:(fiction OR poetry)",gut:"psychology",
+        inc:/(psycholog\w*|mindset|self.?help|habit\w*|cognit\w*|behavior\w*|behaviour\w*|psychoanaly\w*|freud|jung|emotion\w*|mental|memory|thinking|manovigyan|मनोविज्ञान|मानसिक|आदत)/i,
+        exc:/\b(fiction|novel|poetry|islamic|quran|hadith|calculus|anatomy)\b/i
+      },
+      {
+        key:"tech",label:"Computer & Tech",short:"Tech",ol:"technology -subject:fiction",
+        ia:"(title:(computer OR programming OR software OR engineering OR python OR java OR javascript OR algorithm OR linux OR technology) OR subject:(\"computer science\" OR programming OR engineering OR technology)) AND -subject:(fiction OR religion)",gut:"technology",
+        inc:/(comput\w*|program\w*|software|engineer\w*|technolog\w*|algorithm\w*|coding|python|java\b|javascript|html|css|linux|database|network\w*|machine learning|artificial intelligence|cyber|electronics|digital|तकनीक|कंप्यूटर|प्रोग्रामिंग|अभियांत्रिकी)/i,
+        exc:/\b(fiction|novel|poetry|islamic|quran|hadith|vrat katha|ayurveda)\b/i
+      },
+      {
+        key:"physics_math",label:"Physics & Maths",short:"Physics & Math",ol:"mathematics -subject:fiction",
+        ia:"(title:(physics OR mathematics OR maths OR algebra OR calculus OR geometry OR trigonometry OR chemistry OR quantum OR mechanics OR ganit) OR subject:(physics OR mathematics OR calculus OR algebra OR geometry OR chemistry)) AND -subject:(religion OR islamic OR tantra OR fiction)",gut:"mathematics",
+        inc:/(physic\w*|math\w*|algebra\w*|calcul\w*|geometr\w*|trigonometr\w*|chemist\w*|quantum|mechanic\w*|thermodynamic\w*|electromagnet\w*|optics|statist\w*|probabilit\w*|theorem|equation|differential|integral|matrix|matrices|vector|astrophys\w*|ganit|bhautiki|bhautik vigyan|bhautik shastra|rasayan|bijganit|trikonmiti|भौतिक|गणित|रसायन|बीजगणित|ज्यामिति|कलन)/i,
+        exc:/\b(ravan samhita|vrat katha|ramcharitmanas|kathamrit|ashtadhyayi|bhashya|bhoogol|shafalta|islamic|quran|hadith|namaz|tantra|mantra|magic|indrajaal|poems|poetry|shayari)\b/i
+      },
+      {
+        key:"biography",label:"Biography",short:"Biography",ol:"biography",
+        ia:"(title:(biography OR autobiography OR memoir OR \"life of\" OR jeevani OR atmakatha) OR subject:(biography OR autobiography OR memoirs))",gut:"biography",
+        inc:/(biograph\w*|autobiog\w*|memoir\w*|life of|letters of|diary|jeevani|jivani|atmakatha|charitra|जीवनी|आत्मकथा|संस्मरण)/i,
+        exc:/\b(calculus|algebra|anatomy|pharmacology|programming|python|dictionary)\b/i
+      },
+      {
+        key:"economics",label:"Economics & Business",short:"Economics",ol:"economics -subject:fiction",
+        ia:"(title:(economics OR finance OR money OR wealth OR business OR investing OR accounting OR arthashastra) OR subject:(economics OR finance OR business OR commerce)) AND -subject:(fiction OR religion)",gut:"economics",
+        inc:/(econom\w*|financ\w*|business|trade|commerce|market\w*|money|wealth|invest\w*|account\w*|banking|capital\w*|tax\w*|arthashastra|vyapar|अर्थशास्त्र|व्यापार|वित्त|धन)/i,
+        exc:/\b(fiction|novel|poetry|islamic|quran|hadith|vrat katha|anatomy)\b/i
+      },
+      {
+        key:"law_politics",label:"Law & Politics",short:"Law & Politics",ol:"politics -subject:fiction",
+        ia:"(title:(law OR constitution OR politics OR political OR legal OR governance OR kanoon OR samvidhan) OR subject:(law OR politics OR \"constitutional law\" OR government)) AND -subject:(fiction)",gut:"politics",
+        inc:/(law\b|laws\b|legal|politic\w*|constitut\w*|govern\w*|parliament|democracy|rights|ipc\b|crpc\b|jurisprud\w*|kanoon|samvidhan|rajniti|कानून|संविधान|राजनीति|विधि)/i,
+        exc:/\b(fiction|novel|poetry|physics|calculus|anatomy)\b/i
+      },
+      {
+        key:"art",label:"Art & Music",short:"Art",ol:"art",
+        ia:"(title:(art OR painting OR music OR architecture OR sculpture OR drawing OR sangeet OR kala) OR subject:(art OR music OR painting OR architecture OR drawing))",gut:"art",
+        inc:/(art\b|arts\b|music\w*|paint\w*|architect\w*|sculpt\w*|drawing|sketch\w*|design|cinema|photograph\w*|sangeet|kala|ragas?|संगीत|कला|चित्रकला|वास्तुकला)/i,
+        exc:/\b(calculus|quantum|pharmacology|pathology|quran|hadith)\b/i
+      },
+      {
+        key:"children",label:"Children & Stories",short:"Children",ol:"children",
+        ia:"(title:(\"fairy tales\" OR fables OR \"children stories\" OR panchatantra OR \"akbar birbal\" OR \"bal kahani\") OR subject:(\"children's literature\" OR \"fairy tales\" OR fables OR \"juvenile fiction\"))",gut:"children",
+        inc:/(child\w*|fairy|fable\w*|panchatantra|hitopadesha|akbar|birbal|tenali|bedtime|juvenile|nursery|bal\b|bachchon|बच्चों|बाल|पंचतंत्र|परी|कहानियाँ)/i,
+        exc:/\b(pathology|surgery|pharmacology|calculus|quantum|quran|hadith|tantra)\b/i
+      }
     ];
 
     const IA_SORTS = ["downloads+desc", "week+desc", "month+desc"];
@@ -2281,6 +2356,8 @@
       libTab: "all",
       libSearch: "",
       libSort: "recent",
+      apiFeedPage: 1,
+      apiFeedDone: false,
       olOffset: 0,
       olHasMore: true,
       iaPage: 1,
@@ -3031,22 +3108,32 @@
       return Math.round((sum / tokens.length) * 65) + (String(book.title || "").toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
     }
 
+    function matchesCategory(title, subj, catKey) {
+      if (!catKey || catKey === "all") return true;
+      const cfg = getCatObj(catKey);
+      if (!cfg || !cfg.inc) return true;
+      const t = String(title || "");
+      const hay = (t + " " + String(subj || "")).trim();
+      if (cfg.exc && cfg.exc.test(hay) && !cfg.inc.test(t)) return false;
+      return cfg.inc.test(hay);
+    }
+
     function detectCategory(text = "") {
-      const t = text.toLowerCase();
-      if (/ayurved|herbal|unani|siddha/.test(t)) return "ayurveda";
-      if (/medic|health|anatom|patholog|clinic|pharmac|surger|diseas/.test(t)) return "medical";
-      if (/physics|math|algebra|calcul|chemist/.test(t)) return "physics_math";
-      if (/comput|program|software|engineer|technolog/.test(t)) return "tech";
-      if (/scien|biolog|ecolog|cell|astron|botan|zoolog|darwin|evolut/.test(t)) return "science";
-      if (/histor|ancie|empire|war|chronicle|civiliz|revolution/.test(t)) return "history";
-      if (/poet|poem|drama|shayari|ghazal|verse/.test(t)) return "poetry";
-      if (/philosoph|relig|spirit|gita|ved|upanishad|buddh|islam|bible/.test(t)) return "philosophy";
-      if (/psycholog|mind|self-help|habit/.test(t)) return "psychology";
-      if (/law|politic|constitut|govern/.test(t)) return "law_politics";
-      if (/econom|financ|business|trade/.test(t)) return "economics";
-      if (/biograph|memoir|autobiog/.test(t)) return "biography";
-      if (/art|music|paint|architect/.test(t)) return "art";
-      if (/child|fairy|fable/.test(t)) return "children";
+      const t = String(text || "").toLowerCase();
+      if (/ayurved|herbal|unani|siddha|charak|sushrut|ashtang|astang|nighantu|आयुर्वेद|चरक|सुश्रुत/.test(t)) return "ayurveda";
+      if (/medic|health|anatom|patholog|clinic|pharmac|surger|diseas|mbbs|chikitsa|चिकित्सा/.test(t)) return "medical";
+      if (/physics|math|algebra|calcul|geometr|trigonometr|chemist|ganit|bhautik|भौतिक|गणित/.test(t)) return "physics_math";
+      if (/comput|program|software|engineer|technolog|python|javascript|algorith|कंप्यूटर/.test(t)) return "tech";
+      if (/scien|biolog|ecolog|cell|astron|botan|zoolog|darwin|evolut|vigyan|विज्ञान/.test(t)) return "science";
+      if (/histor|ancie|empire|war|chronicle|civiliz|revolution|itihas|इतिहास/.test(t)) return "history";
+      if (/poet|poem|drama|shayari|ghazal|kavita|kavya|dohe|verse|कविता|काव्य|शायरी/.test(t)) return "poetry";
+      if (/philosoph|relig|spirit|gita|ved|upanishad|buddh|islam|bible|darshan|दर्शन|गीता/.test(t)) return "philosophy";
+      if (/psycholog|mindset|self-help|habit|manovigyan|मनोविज्ञान/.test(t)) return "psychology";
+      if (/law|politic|constitut|govern|kanoon|samvidhan|कानून|संविधान/.test(t)) return "law_politics";
+      if (/econom|financ|business|trade|money|wealth|arthashastra|अर्थशास्त्र/.test(t)) return "economics";
+      if (/biograph|memoir|autobiog|jeevani|atmakatha|जीवनी/.test(t)) return "biography";
+      if (/art|music|paint|architect|drawing|sangeet|कला|संगीत/.test(t)) return "art";
+      if (/child|fairy|fable|panchatantra|पंचतंत्र/.test(t)) return "children";
       return "literature";
     }
     function cleanTitleCore(t) { return String(t || "").split(/[:(\[;]/)[0].toLowerCase().replace(/^(the|a|an)\s+/i, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim(); }
@@ -3143,12 +3230,13 @@
       const id = doc.key || (doc.cover_edition_key ? "/books/" + doc.cover_edition_key : null) || ("ol-" + state.olOffset + "-" + idx);
       const title = doc.title || "Untitled Open Book";
       const author = (doc.author_name && doc.author_name[0]) || "Unknown Author";
-      const subjects = (doc.subject || []).slice(0, 4).join(", ");
+      const subjects = (doc.subject || []).slice(0, 5).join(", ");
+      if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subjects, state.category)) return null;
       const coverId = doc.cover_i || null;
       const langs = Array.isArray(doc.language) ? doc.language.map(x => String(x).toLowerCase()) : [];
       const coverUrl = coverId ? "/api/cover/" + coverId : ("https://archive.org/services/img/" + encodeURIComponent(bestIaId));
       const directCoverUrl = coverId ? "https://covers.openlibrary.org/b/id/" + coverId + "-M.jpg?default=false" : coverUrl;
-      const category = state.category !== "all" ? state.category : detectCategory(title + " " + subjects);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subjects);
       const summary = subjects ? "Subjects: " + subjects + " (" + (doc.first_publish_year || "Archive") + ")" : "Open Library + Archive edition (" + (doc.first_publish_year || "Archive") + ").";
       return {
         id, mergeKey: makeMergeKey(title, author, id), title, author, category, langs, summary, coverUrl, directCoverUrl,
@@ -3162,11 +3250,12 @@
       if (!iaId) return null;
       const title = Array.isArray(iaDoc.title) ? iaDoc.title[0] : (iaDoc.title || iaId);
       const author = Array.isArray(iaDoc.creator) ? iaDoc.creator[0] : (iaDoc.creator || "Archive Contributor");
-      const subj = Array.isArray(iaDoc.subject) ? iaDoc.subject.slice(0, 4).join(", ") : (iaDoc.subject || "");
+      const subj = Array.isArray(iaDoc.subject) ? iaDoc.subject.slice(0, 5).join(", ") : (iaDoc.subject || "");
+      if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subj, state.category)) return null;
       const rawLangs = Array.isArray(iaDoc.language) ? iaDoc.language : (iaDoc.language ? [iaDoc.language] : []);
       const langs = rawLangs.map(x => String(x).toLowerCase());
       const langStr = langs.slice(0, 2).join(", ");
-      const category = state.category !== "all" ? state.category : detectCategory(title + " " + subj);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subj);
       const coverUrl = "https://archive.org/services/img/" + encodeURIComponent(iaId);
       const summary = (subj ? "Archive.org • " + subj : "Internet Archive Edition") + (langStr ? " [" + langStr + "]" : "") + (iaDoc.year ? " (" + iaDoc.year + ")" : "");
       return {
@@ -3183,8 +3272,9 @@
       const title = gBook.title || "Untitled Classic";
       const author = formatGutenbergAuthor((gBook.authors && gBook.authors[0] && gBook.authors[0].name) || "Unknown Author");
       const subjects = [...(gBook.subjects || []), ...(gBook.bookshelves || [])].slice(0, 4).join(", ");
+      if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subjects, state.category)) return null;
       const langs = Array.isArray(gBook.languages) ? gBook.languages.map(x => String(x).toLowerCase()) : [];
-      const category = state.category !== "all" ? state.category : detectCategory(title + " " + subjects);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subjects);
       const coverUrl = fmts.coverUrl || FALLBACK_COVER;
       const summary = subjects ? "Project Gutenberg • " + subjects : "Project Gutenberg edition (" + (gBook.download_count || 0) + " downloads).";
       const edition = {
@@ -3474,7 +3564,7 @@
     }
 
     function getFeedCacheKey() {
-      return "ob_feed_v3_" + state.language + "_" + state.country + "_" + state.category;
+      return "ob_feed_v4_" + state.language + "_" + state.country + "_" + state.category;
     }
 
     function readFeedCache() {
@@ -3493,6 +3583,8 @@
       try {
         sessionStorage.setItem(getFeedCacheKey(), JSON.stringify({
           savedAt: Date.now(),
+          apiFeedPage: state.apiFeedPage,
+          apiFeedDone: state.apiFeedDone,
           iaPage: state.iaPage,
           olOffset: state.olOffset,
           gPage: state.gPage,
@@ -3564,6 +3656,8 @@
 
     async function runStreamingFetch(gen, isReset, ctx) {
       const qTrim = state.query.trim();
+      const cat = getCatObj(state.category);
+      const ctry = getCountryObj(state.country);
       const tasks = [];
       const trackTask = (promise, onSuccess, onFail) => {
         ctx.pending += 1;
@@ -3586,10 +3680,10 @@
           });
       };
 
-      // 1. Internet Archive (usually fastest — renders first!)
+      // 1. Internet Archive (fastest — renders first!)
       if (state.iaHasMore) {
         tasks.push(trackTask(
-          fetchJsonWithTimeout(buildArchiveDirectUrl(), 5500),
+          fetchJsonWithTimeout(buildArchiveDirectUrl(), qTrim ? 7000 : 4500),
           val => {
             const docs = (val && val.response && Array.isArray(val.response.docs)) ? val.response.docs : [];
             const items = [];
@@ -3601,14 +3695,19 @@
         ));
       }
 
-      // 2. India Hindi Fast Lane (only for Indian visitors browsing All Languages)
+      // 2. India Hindi Fast Lane (STRICTLY respects category, search query, and country filter!)
       if (VISITOR_COUNTRY === "IN" && state.language === "all" && state.iaHasMore) {
+        const hiClauses = ["mediatype:texts", "language:(Hindi OR hin)"];
+        if (qTrim) hiClauses.push(buildArchiveFuzzyClause(qTrim));
+        else if (cat.ia && state.category !== "all") hiClauses.push(cat.ia);
+        if (ctry.q && state.country !== "india") hiClauses.push('("' + ctry.q + '")');
+
         const hiUrl =
-          "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("mediatype:texts AND language:(Hindi OR hin)" + (qTrim ? " AND " + buildArchiveFuzzyClause(qTrim) : "")) +
+          "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(hiClauses.join(" AND ")) +
           "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year" + (qTrim ? "" : ("&sort[]=" + state.iaSort)) +
           "&rows=" + HI_BATCH + "&page=" + state.iaPage + "&output=json";
         tasks.push(trackTask(
-          fetchJsonWithTimeout(hiUrl, 5000),
+          fetchJsonWithTimeout(hiUrl, 4000),
           val => {
             const docs = (val && val.response && Array.isArray(val.response.docs)) ? val.response.docs : [];
             const items = [];
@@ -3618,10 +3717,10 @@
         ));
       }
 
-      // 3. Open Library
+      // 3. Open Library (tighter timeout so slow responses don't hold mobile sockets)
       if (state.olHasMore) {
         tasks.push(trackTask(
-          fetchJsonWithTimeout(buildOpenLibraryUrl(), 5000),
+          fetchJsonWithTimeout(buildOpenLibraryUrl(), 3500),
           val => {
             const docs = (val && Array.isArray(val.docs)) ? val.docs : [];
             const items = [];
@@ -3634,10 +3733,11 @@
         ));
       }
 
-      // 4. Project Gutenberg (Gutendex) with automatic 2-min backoff if slow/offline
-      if (state.gHasMore && (qTrim || !isGutendexBackedOff())) {
+      // 4. Project Gutenberg (Gutendex) — skip slow topic/search hangs on filtered category browse
+      const allowGutendex = Boolean(qTrim) || (state.category === "all" && state.language === "all" && state.country === "all");
+      if (state.gHasMore && allowGutendex && (qTrim || !isGutendexBackedOff())) {
         tasks.push(trackTask(
-          fetchJsonWithTimeout(buildGutenbergUrl(), 4500),
+          fetchJsonWithTimeout(buildGutenbergUrl(), 2500),
           val => {
             const results = (val && Array.isArray(val.results)) ? val.results : [];
             const items = [];
@@ -3661,39 +3761,50 @@
 
       if (reset) {
         state.olHasMore = true; state.iaHasMore = true; state.gHasMore = true;
+        state.apiFeedPage = 1; state.apiFeedDone = forceFresh;
         state.books = []; state.seenMergeKeys.clear(); state.hasMore = true;
 
-        // Instant session cache restore for browse views (<50ms on phone!)
+        // Instant session cache restore for browse views (<30ms on phone!)
         if (!forceFresh && !state.query.trim()) {
           const cached = readFeedCache();
           if (cached) {
-            state.iaPage = cached.iaPage || 1;
-            state.olOffset = cached.olOffset || 0;
-            state.gPage = cached.gPage || 1;
+            state.apiFeedPage = cached.apiFeedPage || 2;
+            state.apiFeedDone = Boolean(cached.apiFeedDone);
+            state.iaPage = cached.iaPage || 2;
+            state.olOffset = cached.olOffset || OL_BATCH;
+            state.gPage = cached.gPage || 2;
             state.iaSort = cached.iaSort || IA_SORTS[0];
             state.homeOlTopic = cached.homeOlTopic || "classic";
-            const restored = cached.books.map(b => evaluateBookQuality(b));
-            restored.forEach(b => state.seenMergeKeys.set(b.mergeKey, b));
-            state.books = restored;
-            grid.innerHTML = "";
-            renderBooks(restored, true);
-            statusEl.textContent = "Showing " + restored.length + " open-access books (instant cache)";
-            loadMoreBtn.style.display = "inline-flex";
-            state.loading = false;
-            patchMetricsInBackground(restored, myGen);
-            return;
+            const restored = cached.books
+              .map(b => evaluateBookQuality(b))
+              .filter(b => state.category === "all" || matchesCategory(b.title, b.summary, state.category));
+            if (restored.length) {
+              restored.forEach(b => state.seenMergeKeys.set(b.mergeKey, b));
+              state.books = restored;
+              grid.innerHTML = "";
+              renderBooks(restored, true);
+              statusEl.textContent = "Showing " + restored.length + " open-access books";
+              loadMoreBtn.style.display = "inline-flex";
+              state.loading = false;
+              patchMetricsInBackground(restored, myGen);
+              return;
+            }
           }
         }
 
         if (state.query.trim()) {
           state.olOffset = 0; state.iaPage = 1; state.gPage = 1; state.iaSort = "downloads+desc";
-        } else {
+          state.apiFeedDone = true;
+        } else if (forceFresh) {
           pickFreshBrowseSeeds();
+        } else {
+          state.iaSort = "downloads+desc";
+          state.iaPage = 1; state.olOffset = 0; state.gPage = 1;
         }
         showSkeletons(IS_MOBILE ? 6 : 10);
         statusEl.textContent = state.query.trim()
           ? 'Searching for “' + state.query.trim() + '”...'
-          : "Loading books from fastest source...";
+          : "Loading " + (state.category === "all" ? "fresh books..." : getCatObj(state.category).short + " books...");
       } else {
         statusEl.textContent = "Loading more books...";
       }
@@ -3701,6 +3812,40 @@
       const ctx = { firstRendered: false, pending: 0 };
 
       try {
+        // Fast path: Cloudflare Edge-Cached /api/feed (pages 1..3, 0 D1 cost, strictly category-filtered!)
+        if (!state.query.trim() && !forceFresh && !state.apiFeedDone && state.apiFeedPage <= 3) {
+          const targetPage = state.apiFeedPage;
+          const hiFlag = (VISITOR_COUNTRY === "IN" && state.language === "all" && (state.country === "all" || state.country === "india")) ? "1" : "0";
+          const feedUrl = "/api/feed?cat=" + encodeURIComponent(state.category) +
+            "&lang=" + encodeURIComponent(state.language) +
+            "&ctry=" + encodeURIComponent(state.country) +
+            "&page=" + targetPage + "&hi=" + hiFlag;
+          try {
+            const edgeData = await fetchJsonWithTimeout(feedUrl, 3800);
+            if (state.fetchGen !== myGen) return;
+            if (edgeData && edgeData.ok && Array.isArray(edgeData.books) && edgeData.books.length > 0) {
+              const cleaned = edgeData.books.filter(b =>
+                state.category === "all" || matchesCategory(b.title, b.summary, state.category)
+              );
+              if (cleaned.length > 0) {
+                state.apiFeedPage = targetPage + 1;
+                if (state.apiFeedPage > 3) state.apiFeedDone = true;
+                state.iaPage = state.apiFeedPage;
+                state.olOffset = (state.apiFeedPage - 1) * OL_BATCH;
+                state.gPage = state.apiFeedPage;
+                mergeAndAppendStreamChunk(cleaned, { gen: myGen, isReset: reset, ctx });
+                state.hasMore = true;
+                if (reset) writeFeedCache();
+                statusEl.textContent = "Showing " + state.books.length + " " + (state.category === "all" ? "open-access" : getCatObj(state.category).short) + " books";
+                loadMoreBtn.style.display = "inline-flex";
+                return;
+              }
+            }
+          } catch (_) {
+            state.apiFeedDone = true;
+          }
+        }
+
         await runStreamingFetch(myGen, reset, ctx);
         if (state.fetchGen !== myGen) return;
 
