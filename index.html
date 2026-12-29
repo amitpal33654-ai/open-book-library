@@ -1728,13 +1728,18 @@
       background: #0b0d11;
       display: block;
     }
-    .exit-fs-btn {
+    .fs-controls {
       display: none;
       position: fixed;
       top: 12px;
       right: 12px;
       z-index: 100001;
-      background: rgba(12, 14, 18, 0.8);
+      align-items: center;
+      gap: 8px;
+    }
+    .exit-fs-btn,
+    .fs-dark-btn {
+      background: rgba(12, 14, 18, 0.82);
       color: #f3efe8;
       border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 999px;
@@ -1742,9 +1747,21 @@
       font-size: 0.78rem;
       font-weight: 700;
       backdrop-filter: blur(8px);
-      opacity: 0.72;
+      opacity: 0.76;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
-    .exit-fs-btn:hover { opacity: 1; border-color: var(--accent); }
+    .exit-fs-btn:hover,
+    .fs-dark-btn:hover { opacity: 1; border-color: var(--accent); }
+    .fs-dark-btn.active {
+      background: rgba(217, 138, 43, 0.92);
+      color: #111;
+      border-color: var(--accent);
+      opacity: 0.96;
+    }
+    .fs-dark-btn.is-hidden { display: none !important; }
     .reader-stage.is-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -1761,7 +1778,11 @@
       border: none !important;
       border-radius: 0 !important;
     }
-    .reader-stage.is-fullscreen .exit-fs-btn {
+    /* Apply CSS dark-mode filter ONLY on the PDF/Archive book iframe itself AND ONLY when fullscreen is active */
+    .reader-stage.is-fullscreen.book-dark-mode .reader-frame.is-pdf-dark-target {
+      filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.95);
+    }
+    .reader-stage.is-fullscreen .fs-controls {
       display: inline-flex !important;
     }
     .reader-note {
@@ -2344,7 +2365,7 @@
       try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
     }
 
-    const defaultReaderPrefs = { theme: "dark", fontSize: 18 };
+    const defaultReaderPrefs = { theme: "dark", fontSize: 18, pdfDarkMode: false };
     const savedReaderPrefs = safeReadStorage("ob_reader_prefs", defaultReaderPrefs);
 
     const state = {
@@ -3986,8 +4007,8 @@
       const cleanId = String(iaId || "").trim();
       if (!cleanId) return null;
       const detailsUrl = "https://archive.org/details/" + encodeURIComponent(cleanId);
-      // Use direct embed details URL (skips Archive.org's /embed/ -> /details/ 302 redirect that drops #page/nX hash on load)
-      const embedUrl = detailsUrl + "?view=theater&ui=embed&wrapper=false";
+      // Use Archive.org's canonical embed details URL (no redirect, no stripped view=theater query)
+      const embedUrl = detailsUrl + "?ui=embed&wrapper=false";
       const fallback = {
         iaId: cleanId,
         detailsUrl,
@@ -4145,16 +4166,18 @@
     }
 
     function applyPageToUrl(formatKey, baseUrl, pageNum) {
-      const p = Number(pageNum || 0);
-      let clean = String(baseUrl || "").split("#")[0];
+      const p = Math.max(0, Math.floor(Number(pageNum || 0)));
+      const clean = String(baseUrl || "").split("#")[0];
       if (formatKey === "flipbook") {
-        // Rewrite legacy /embed/<id> URLs to the final /details/<id>?view=theater&ui=embed&wrapper=false URL
-        // so Archive.org doesn't 302-redirect and drop the #page/n<P>/mode/1up hash on initial iframe load.
-        const embedMatch = clean.match(/^https:\/\/archive\.org\/embed\/([^/?#]+)(?:\?.*)?$/i);
-        if (embedMatch) {
-          clean = "https://archive.org/details/" + embedMatch[1] + "?view=theater&ui=embed&wrapper=false";
+        // Use Archive.org's canonical path-based URL (/details/<id>/page/n<P>/mode/1up?ui=embed&wrapper=false)
+        // so the page index is sent in the HTTP request path itself (no 301/302 redirect, no hash drop on mobile).
+        const m = clean.match(/^https:\/\/archive\.org\/(?:embed|details|stream)\/([^/?#]+)/i);
+        if (m) {
+          const iaId = m[1];
+          return p > 0
+            ? "https://archive.org/details/" + iaId + "/page/n" + p + "/mode/1up?ui=embed&wrapper=false"
+            : "https://archive.org/details/" + iaId + "?ui=embed&wrapper=false#mode/1up";
         }
-        // Always open Archive BookReader in full-width single-page 1up mode (prevents narrow vertical thumbnail strip on phones)
         return p > 0 ? clean + "#page/n" + p + "/mode/1up" : clean + "#mode/1up";
       }
       if (formatKey === "pdf" && p > 0) return clean + "#page=" + p;
@@ -4306,6 +4329,9 @@
       const initialUrl = currentFormat ? (activeSource === "archive" ? applyPageToUrl(currentFormat.key, currentFormat.url, resumePage) : currentFormat.url) : "";
       const copyHtml = editionOptionsHtml ? '<div class="dd-section"><span class="dd-label">Change Copy / Edition</span><select id="ddEditionSelect" class="dd-select">' + editionOptionsHtml + '</select></div>' : "";
 
+      const isPdfDarkTarget = activeSource === "archive" && Boolean(currentFormat && (currentFormat.key === "pdf" || currentFormat.key === "flipbook"));
+      const pdfDarkOn = Boolean(state.readerPrefs.pdfDarkMode);
+
       const ddThemeSectionHtml = activeSource === "gutenberg"
         ? '<div class="dd-section"><span class="dd-label">Reading Theme &amp; Font</span>' +
             '<div class="dd-theme-row">' +
@@ -4323,6 +4349,10 @@
             '<div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;">Page #:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /><button type="button" id="ddJumpBtn" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;">Go</button></div>' +
             '<div class="dd-save-hint">Browser security (cross-origin iframe) ki wajah se Archive.org page number auto-read allow nahi karta. Yahan page number dal kar save karein aur agli baar wahin se khulega.</div>' +
             '<div class="dd-save-msg" id="ddSaveMsg"></div>' +
+          '</div>' +
+          '<div class="dd-section"><span class="dd-label">Full-Screen PDF Dark Mode</span>' +
+            '<button type="button" id="ddPdfDarkBtn" class="' + (pdfDarkOn ? 'active' : '') + '" style="width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;">' + (pdfDarkOn ? '☀ Light Book (Full Screen)' : '🌙 Dark Book (Full Screen)') + '</button>' +
+            '<div class="dd-save-hint">CSS filter sirf Full Screen mode mein aur keval book/PDF par hi apply hota hai.</div>' +
           '</div>';
 
       const inlineControlsHtml = activeSource === "gutenberg"
@@ -4367,10 +4397,13 @@
           '</div>' +
         '</div>' +
         borrowBannerHtml +
-        '<div class="reader-stage" id="readerStage">' +
-          '<button type="button" id="exitFsBtn" class="exit-fs-btn">✕ Exit Full Screen</button>' +
+        '<div class="reader-stage' + (pdfDarkOn ? ' book-dark-mode' : '') + '" id="readerStage">' +
+          '<div class="fs-controls">' +
+            '<button type="button" id="fsDarkBtn" class="fs-dark-btn' + (pdfDarkOn ? ' active' : '') + (isPdfDarkTarget ? '' : ' is-hidden') + '" title="Toggle dark mode for PDF/book only">' + (pdfDarkOn ? '☀ Light Book' : '🌙 Dark Book') + '</button>' +
+            '<button type="button" id="exitFsBtn" class="exit-fs-btn">✕ Exit Full Screen</button>' +
+          '</div>' +
           (initialUrl
-            ? '<iframe id="readerFrame" class="reader-frame" ' + (activeSource === "gutenberg" ? 'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' : 'allowfullscreen') + ' src="' + escapeHtml(initialUrl) + '" title="' + escapeHtml(book.title) + '"></iframe>'
+            ? '<iframe id="readerFrame" class="reader-frame' + (isPdfDarkTarget ? ' is-pdf-dark-target' : '') + '" ' + (activeSource === "gutenberg" ? 'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' : 'allowfullscreen') + ' src="' + escapeHtml(initialUrl) + '" title="' + escapeHtml(book.title) + '"></iframe>'
             : '<p style="color:var(--muted);padding:20px;">Use Download above to open this file.</p>') +
         '</div>' +
         '<div class="reader-note"><span>' + escapeHtml((currentFormat ? currentFormat.label : "Reader") + " • " + currentCopyLabel) + '</span><span>' + escapeHtml(book.author) + '</span></div>';
@@ -4522,6 +4555,7 @@
         wirePageInput(ddInp);
         if (ddJumpBtn && ddInp) ddJumpBtn.onclick = () => { clearTimeout(pageTimer); syncArchivePage(ddInp.value, true); closeDd(); };
 
+        const readerOpenedAt = Date.now();
         const onArchiveMsg = e => {
           if (e.origin !== "https://archive.org" || state.activeReaderSessionId !== sessionId || state.activeReaderRemoved) return;
           try {
@@ -4531,8 +4565,12 @@
               const m = d.fragment.match(/page\/n(\d+)/i);
               if (m) rawP = m[1];
             }
-            const num = parseInt(rawP, 10);
-            if (num > 0 && num !== resumePage) syncArchivePage(num, false);
+            const num = parseInt(String(rawP || "").replace(/^n/i, ""), 10);
+            if (num > 0 && num !== resumePage) {
+              // Ignore boot-time page 0/1 messages right after opening a saved page so they cannot reset resumePage
+              if (resumePage > 0 && (Date.now() - readerOpenedAt) < 4000 && num < resumePage) return;
+              syncArchivePage(num, false);
+            }
           } catch (_) {}
         };
         window.addEventListener("message", onArchiveMsg);
@@ -4544,6 +4582,29 @@
           window.removeEventListener("message", onArchiveMsg);
         };
       }
+
+      const stageEl = document.getElementById("readerStage");
+      const fsDarkBtn = document.getElementById("fsDarkBtn");
+      const ddPdfDarkBtn = document.getElementById("ddPdfDarkBtn");
+      const syncPdfDarkUi = () => {
+        const on = Boolean(state.readerPrefs.pdfDarkMode);
+        if (stageEl) stageEl.classList.toggle("book-dark-mode", on);
+        if (fsDarkBtn) {
+          fsDarkBtn.classList.toggle("active", on);
+          fsDarkBtn.textContent = on ? "☀ Light Book" : "🌙 Dark Book";
+        }
+        if (ddPdfDarkBtn) {
+          ddPdfDarkBtn.classList.toggle("active", on);
+          ddPdfDarkBtn.textContent = on ? "☀ Light Book (Full Screen)" : "🌙 Dark Book (Full Screen)";
+        }
+      };
+      const togglePdfDarkMode = () => {
+        state.readerPrefs.pdfDarkMode = !state.readerPrefs.pdfDarkMode;
+        safeWriteStorage("ob_reader_prefs", state.readerPrefs);
+        syncPdfDarkUi();
+      };
+      if (fsDarkBtn) fsDarkBtn.onclick = togglePdfDarkMode;
+      if (ddPdfDarkBtn) ddPdfDarkBtn.onclick = togglePdfDarkMode;
 
       menuBtn.onclick = e => {
         e.stopPropagation();
@@ -4558,8 +4619,13 @@
           currentFormat = chosen;
           modalBody.querySelectorAll("#ddFormatList button[data-fmt]").forEach(b => b.classList.remove("active"));
           btn.classList.add("active");
+          const isPdfTarget = activeSource === "archive" && (chosen.key === "pdf" || chosen.key === "flipbook");
+          if (frameEl) {
+            frameEl.classList.toggle("is-pdf-dark-target", isPdfTarget);
+            frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, resumePage) : chosen.url;
+          }
+          if (fsDarkBtn) fsDarkBtn.classList.toggle("is-hidden", !isPdfTarget);
           autoSaveReadingProgress(book, { source: activeSource, editionId: activeEditionId, formatKey: chosen.key }, false);
-          if (frameEl) frameEl.src = activeSource === "archive" ? applyPageToUrl(chosen.key, chosen.url, resumePage) : chosen.url;
           refreshReaderActiveInfoOnly(book.id);
           closeDd();
         };
