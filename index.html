@@ -2969,17 +2969,24 @@
       if (!clean) return "";
       const words = clean.split(" ").filter(Boolean);
       const core = words.filter(w => !STOP_WORDS.has(w.toLowerCase()) && w.length >= 2);
-      const target = core.length ? core : words;
-      return "(" + target.slice(0, 6).map(w => {
+      const target = (core.length ? core : words).slice(0, 5);
+      // Fast, Lucene-safe clause: avoid heavy ~2 wildcards on long multi-word queries (Archive.org times out or returns 0)
+      return "(" + target.map(w => {
         if (!/^[a-z0-9]+$/i.test(w)) return w;
         const p = [w];
         if (w.length >= 4) p.push(w + "*");
-        if (w.length >= 4 && w.length <= 6) p.push(w + "~1");
-        else if (w.length >= 7) p.push(w + "~2");
-        if (/^[a-z]{3,}[ao]$/i.test(w)) p.push(w + "n");
-        if (/^[a-z]{5,}on$/i.test(w)) p.push(w.slice(0, -1));
-        return "(" + [...new Set(p)].join(" OR ") + ")";
+        if (target.length <= 2 && w.length >= 5) p.push(w + "~1");
+        return p.length > 1 ? ("(" + p.join(" OR ") + ")") : w;
       }).join(" AND ") + ")";
+    }
+    function buildArchiveRelaxedClause(rawQuery) {
+      const clean = sanitizeLucene(rawQuery);
+      if (!clean) return "";
+      const words = clean.split(" ").filter(Boolean);
+      const core = words.filter(w => !STOP_WORDS.has(w.toLowerCase()) && w.length >= 3);
+      const target = (core.length ? core : words).slice(0, 5);
+      if (target.length < 2) return "";
+      return "(" + target.map(w => /^[a-z0-9]+$/i.test(w) && w.length >= 4 ? (w + "*") : w).join(" OR ") + ")";
     }
     function levenshtein(a, b) {
       if (!a) return b.length;
@@ -3704,23 +3711,68 @@
           await runStreamingFetch(myGen, false, ctx);
         }
 
-        // Spell-variant fallback for empty/tiny search results
+        // Spell-variant + plain-title + relaxed-OR fallbacks for empty/tiny search results
         if (reset && state.query.trim() && state.books.length < 4) {
-          for (const v of generateSpellVariants(state.query.trim()).slice(1)) {
+          const rawQ = state.query.trim();
+          const cleanQ = sanitizeLucene(rawQ);
+          const fallbackUrls = [];
+
+          // 1. Plain Archive.org search without wildcards (fastest & most reliable for exact copied titles)
+          if (cleanQ) {
+            const lang = getLangObj(state.language), ctry = getCountryObj(state.country);
+            const baseClauses = ["mediatype:texts", "(" + cleanQ + ")"];
+            if (lang.ia) baseClauses.push("language:" + lang.ia);
+            if (ctry.q) baseClauses.push('("' + ctry.q + '")');
+            fallbackUrls.push(
+              "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(baseClauses.join(" AND ")) +
+              "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year&rows=" + IA_BATCH + "&page=1&output=json"
+            );
+          }
+
+          // 2. Relaxed OR search (handles typos like "physiyologi of money" or extra words)
+          const relaxed = buildArchiveRelaxedClause(rawQ);
+          if (relaxed) {
+            const lang = getLangObj(state.language), ctry = getCountryObj(state.country);
+            const relClauses = ["mediatype:texts", relaxed];
+            if (lang.ia) relClauses.push("language:" + lang.ia);
+            if (ctry.q) relClauses.push('("' + ctry.q + '")');
+            fallbackUrls.push(
+              "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(relClauses.join(" AND ")) +
+              "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year&sort[]=downloads+desc&rows=" + IA_BATCH + "&page=1&output=json"
+            );
+          }
+
+          for (const u of fallbackUrls) {
             if (state.fetchGen !== myGen) return;
-            const [fbIa, fbOl] = await Promise.allSettled([
-              fetchJsonWithTimeout(buildArchiveDirectUrl(v), 4500),
-              fetchJsonWithTimeout(buildOpenLibraryUrl(v), 4500)
-            ]);
-            const fbItems = [];
-            if (fbIa.status === "fulfilled" && fbIa.value && fbIa.value.response && Array.isArray(fbIa.value.response.docs)) {
-              fbIa.value.response.docs.forEach(d => { const n = normalizeArchiveDirectDoc(d); if (n) fbItems.push(n); });
+            try {
+              const fbVal = await fetchJsonWithTimeout(u, 8000);
+              const fbItems = [];
+              if (fbVal && fbVal.response && Array.isArray(fbVal.response.docs)) {
+                fbVal.response.docs.forEach(d => { const n = normalizeArchiveDirectDoc(d); if (n) fbItems.push(n); });
+              }
+              mergeAndAppendStreamChunk(fbItems, { gen: myGen, isReset: true, ctx });
+            } catch (_) {}
+            if (state.books.length >= 4) break;
+          }
+
+          // 3. Spell variants (nasal/deduped)
+          if (state.books.length < 4) {
+            for (const v of generateSpellVariants(rawQ).slice(1)) {
+              if (state.fetchGen !== myGen) return;
+              const [fbIa, fbOl] = await Promise.allSettled([
+                fetchJsonWithTimeout(buildArchiveDirectUrl(v), 6500),
+                fetchJsonWithTimeout(buildOpenLibraryUrl(v), 6000)
+              ]);
+              const fbItems = [];
+              if (fbIa.status === "fulfilled" && fbIa.value && fbIa.value.response && Array.isArray(fbIa.value.response.docs)) {
+                fbIa.value.response.docs.forEach(d => { const n = normalizeArchiveDirectDoc(d); if (n) fbItems.push(n); });
+              }
+              if (fbOl.status === "fulfilled" && fbOl.value && Array.isArray(fbOl.value.docs)) {
+                fbOl.value.docs.forEach((d, i) => { const n = normalizeOpenLibraryDoc(d, i); if (n) fbItems.push(n); });
+              }
+              mergeAndAppendStreamChunk(fbItems, { gen: myGen, isReset: true, ctx });
+              if (state.books.length >= 6) break;
             }
-            if (fbOl.status === "fulfilled" && fbOl.value && Array.isArray(fbOl.value.docs)) {
-              fbOl.value.docs.forEach((d, i) => { const n = normalizeOpenLibraryDoc(d, i); if (n) fbItems.push(n); });
-            }
-            mergeAndAppendStreamChunk(fbItems, { gen: myGen, isReset: true, ctx });
-            if (state.books.length >= 6) break;
           }
         }
 
