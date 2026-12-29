@@ -3986,13 +3986,15 @@
       const cleanId = String(iaId || "").trim();
       if (!cleanId) return null;
       const detailsUrl = "https://archive.org/details/" + encodeURIComponent(cleanId);
+      // Use direct embed details URL (skips Archive.org's /embed/ -> /details/ 302 redirect that drops #page/nX hash on load)
+      const embedUrl = detailsUrl + "?view=theater&ui=embed&wrapper=false";
       const fallback = {
         iaId: cleanId,
         detailsUrl,
         isBorrowRestricted: false,
         bestDownloadUrl: null,
         bestFormatLabel: "Archive",
-        formats: [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(cleanId) }]
+        formats: [{ key: "flipbook", label: "Interactive Reader", url: embedUrl }]
       };
       try {
         let meta = null;
@@ -4020,7 +4022,7 @@
         const bestFile = scored[0] || null;
         const pdfFile = scored.find(f => f.ext === "PDF");
         const txtFile = scored.find(f => f.ext === "HTML" || f.ext === "TXT");
-        const formats = [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(cleanId) }];
+        const formats = [{ key: "flipbook", label: "Interactive Reader", url: embedUrl }];
         if (pdfFile) formats.push({ key: "pdf", label: "Clean PDF View", url: pdfFile.url });
         if (txtFile) formats.push({ key: "text", label: txtFile.ext + " Text View", url: txtFile.url });
         return {
@@ -4144,8 +4146,14 @@
 
     function applyPageToUrl(formatKey, baseUrl, pageNum) {
       const p = Number(pageNum || 0);
-      const clean = String(baseUrl || "").split("#")[0];
+      let clean = String(baseUrl || "").split("#")[0];
       if (formatKey === "flipbook") {
+        // Rewrite legacy /embed/<id> URLs to the final /details/<id>?view=theater&ui=embed&wrapper=false URL
+        // so Archive.org doesn't 302-redirect and drop the #page/n<P>/mode/1up hash on initial iframe load.
+        const embedMatch = clean.match(/^https:\/\/archive\.org\/embed\/([^/?#]+)(?:\?.*)?$/i);
+        if (embedMatch) {
+          clean = "https://archive.org/details/" + embedMatch[1] + "?view=theater&ui=embed&wrapper=false";
+        }
         // Always open Archive BookReader in full-width single-page 1up mode (prevents narrow vertical thumbnail strip on phones)
         return p > 0 ? clean + "#page/n" + p + "/mode/1up" : clean + "#mode/1up";
       }
@@ -4461,12 +4469,14 @@
       // Archive: manual page input + Go button + postMessage fallback
       if (activeSource === "archive") {
         let pageTimer = null;
+        let pendingPageVal = null;
         const quickInp = document.getElementById("quickPageInput");
         const ddInp = document.getElementById("ddPageInput");
         const ddJumpBtn = document.getElementById("ddJumpBtn");
         const msgEl = document.getElementById("ddSaveMsg");
 
         const syncArchivePage = (val, jumpIframe = false) => {
+          pendingPageVal = null;
           const p = Math.max(0, parseInt(val, 10) || 0);
           resumePage = p;
           if (quickInp && document.activeElement !== quickInp) quickInp.value = p > 0 ? p : "";
@@ -4485,24 +4495,54 @@
         };
         const wirePageInput = el => {
           if (!el) return;
-          el.addEventListener("input", () => { clearTimeout(pageTimer); pageTimer = setTimeout(() => syncArchivePage(el.value, false), 380); });
-          el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(pageTimer); syncArchivePage(el.value, true); } });
+          el.addEventListener("input", () => {
+            pendingPageVal = el.value;
+            clearTimeout(pageTimer);
+            pageTimer = setTimeout(() => syncArchivePage(el.value, false), 380);
+          });
+          el.addEventListener("change", () => {
+            clearTimeout(pageTimer);
+            syncArchivePage(el.value, false);
+          });
+          el.addEventListener("blur", () => {
+            if (pendingPageVal !== null) {
+              clearTimeout(pageTimer);
+              syncArchivePage(el.value, false);
+            }
+          });
+          el.addEventListener("keydown", e => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              clearTimeout(pageTimer);
+              syncArchivePage(el.value, true);
+            }
+          });
         };
         wirePageInput(quickInp);
         wirePageInput(ddInp);
-        if (ddJumpBtn && ddInp) ddJumpBtn.onclick = () => { syncArchivePage(ddInp.value, true); closeDd(); };
+        if (ddJumpBtn && ddInp) ddJumpBtn.onclick = () => { clearTimeout(pageTimer); syncArchivePage(ddInp.value, true); closeDd(); };
 
         const onArchiveMsg = e => {
           if (e.origin !== "https://archive.org" || state.activeReaderSessionId !== sessionId || state.activeReaderRemoved) return;
           try {
             const d = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-            const rawP = d && (d.page || d.pageNum || d.currentPage || (d.detail && d.detail.page));
+            let rawP = d && (d.page || d.pageNum || d.currentPage || (d.detail && d.detail.page));
+            if (!rawP && d && typeof d.fragment === "string") {
+              const m = d.fragment.match(/page\/n(\d+)/i);
+              if (m) rawP = m[1];
+            }
             const num = parseInt(rawP, 10);
             if (num > 0 && num !== resumePage) syncArchivePage(num, false);
           } catch (_) {}
         };
         window.addEventListener("message", onArchiveMsg);
-        state.activeReaderCleanup = () => { clearTimeout(pageTimer); window.removeEventListener("message", onArchiveMsg); };
+        state.activeReaderCleanup = () => {
+          clearTimeout(pageTimer);
+          if (pendingPageVal !== null && !state.activeReaderRemoved) {
+            syncArchivePage(pendingPageVal, false);
+          }
+          window.removeEventListener("message", onArchiveMsg);
+        };
       }
 
       menuBtn.onclick = e => {
