@@ -1127,7 +1127,7 @@ export default {
     if (url.pathname === "/api/react" && request.method === "POST") {
       const ip = getClientIp(request);
       if (!checkRateLimit("react:" + ip, 30, 60000)) {
-        return jsonResponse({ error: "Too many requests. Thoda ruk kar try karein." }, 429);
+        return jsonResponse({ error: "Too many requests. Please try again in a moment." }, 429);
       }
       try {
         await ensureMetricsTable(env);
@@ -1210,23 +1210,23 @@ export default {
 
         if (cleanComment) {
           if (!checkRateLimit("cmt_post:" + ip, 5, 60000)) {
-            return jsonResponse({ ok: false, error: "Bahut zyada comments! Kripya 1 minute ruk kar post karein." }, 429);
+            return jsonResponse({ ok: false, error: "Too many comments! Please wait 1 minute before posting again." }, 429);
           }
           if (cleanComment.length < 2) {
-            return jsonResponse({ ok: false, error: "Comment bahut chhota hai." }, 400);
+            return jsonResponse({ ok: false, error: "Comment is too short." }, 400);
           }
           if (hasSpamLink(cleanComment)) {
-            return jsonResponse({ ok: false, error: "Comments mein website links allowed nahi hain." }, 400);
+            return jsonResponse({ ok: false, error: "Website links are not allowed in comments." }, 400);
           }
           if (/(.)\1{9,}/.test(cleanComment)) {
-            return jsonResponse({ ok: false, error: "Spam ya repeated characters allowed nahi hain." }, 400);
+            return jsonResponse({ ok: false, error: "Spam or repeated characters are not allowed." }, 400);
           }
 
           const latest = await env.DB.prepare(
             "SELECT comment_text FROM book_comments WHERE book_hash = ? ORDER BY id DESC LIMIT 1"
           ).bind(bookHash).first();
           if (latest && String(latest.comment_text || "").toLowerCase() === cleanComment.toLowerCase()) {
-            return jsonResponse({ ok: false, error: "Yahi comment abhi post ho chuka hai." }, 409);
+            return jsonResponse({ ok: false, error: "This exact comment was already posted." }, 409);
           }
 
           await env.DB.prepare(

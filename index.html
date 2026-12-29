@@ -2938,7 +2938,7 @@
       modalBox.classList.add("compact-modal");
       modalTitle.textContent = "Share Book";
       const shareUrl = getBookShareUrl(book);
-      const shareText = book.title + " by " + book.author + " — Free read karein OpenBook Feed par:";
+      const shareText = book.title + " by " + book.author + " — Read free on OpenBook Feed:";
       const encFull = encodeURIComponent(shareText + " " + shareUrl), encUrl = encodeURIComponent(shareUrl);
       const nativeBtnHtml = navigator.share ? '<button type="button" class="share-full-btn" id="shareNativeBtn">' + ICONS.share + ' More Apps (Phone Share)</button>' : '';
       modalBody.innerHTML =
@@ -4288,7 +4288,7 @@
         if (!info || !info.iaId) {
           modalBody.innerHTML =
             '<div class="reader-toolbar"><div class="rt-left"><div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div></div></div>' +
-            '<p style="color:var(--danger);font-size:0.9rem;padding:24px 0;">Archive copy load nahi ho saki. Doosra source ya edition try karein.</p>';
+            '<p style="color:var(--danger);font-size:0.9rem;padding:24px 0;">Could not load the Archive copy. Try another source or edition.</p>';
           wireSourceTabs(book, sessionId);
           return;
         }
@@ -4334,15 +4334,13 @@
               '<button type="button" class="dd-font-inc" title="Increase font size">A+</button>' +
             '</div>' +
           '</div>' +
-          '<div class="dd-section"><span class="dd-label">Auto-Save Active</span><div class="dd-save-hint">Gutenberg scroll position automatically save hoti rehti hai.</div></div>'
+          '<div class="dd-section"><span class="dd-label">Auto-Save Active</span></div>'
         : '<div class="dd-section"><span class="dd-label">Save Page Number</span>' +
             '<div class="dd-save-row"><label for="ddPageInput" style="font-size:0.78rem;">Page #:</label><input type="number" id="ddPageInput" class="dd-page-input" min="1" placeholder="e.g. 42" value="' + (resumePage > 0 ? resumePage : "") + '" /><button type="button" id="ddJumpBtn" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;">Go</button></div>' +
-            '<div class="dd-save-hint">Browser security (cross-origin iframe) ki wajah se Archive.org page number auto-read allow nahi karta. Yahan page number dal kar save karein aur agli baar wahin se khulega.</div>' +
             '<div class="dd-save-msg" id="ddSaveMsg"></div>' +
           '</div>' +
           '<div class="dd-section"><span class="dd-label">Full-Screen PDF Dark Mode</span>' +
             '<button type="button" id="ddPdfDarkBtn" class="' + (pdfDarkOn ? 'active' : '') + '" style="width:100%;justify-content:center;display:inline-flex;align-items:center;gap:6px;">' + (pdfDarkOn ? '☀ Light Book (Full Screen)' : '🌙 Dark Book (Full Screen)') + '</button>' +
-            '<div class="dd-save-hint">CSS filter sirf Full Screen mode mein aur keval book/PDF par hi apply hota hai.</div>' +
           '</div>';
 
       const inlineControlsHtml = activeSource === "gutenberg"
@@ -4662,7 +4660,7 @@
       }
 
       modalTitle.textContent = title || "Opening shared book...";
-      modalBody.innerHTML = '<p style="color:var(--muted);padding:26px 0;font-size:0.92rem;text-align:center;">Direct book open ho rahi hai...</p>';
+      modalBody.innerHTML = '<p style="color:var(--muted);padding:26px 0;font-size:0.92rem;text-align:center;">Opening book...</p>';
       backdrop.classList.add("open");
 
       let gutenbergSource = null, resolvedTitle = title, resolvedAuthor = author, resolvedCover = safeUrl(coverUrl);
@@ -4837,7 +4835,7 @@
         const val = inputEl.value.trim().slice(0, MAX_COMMENT_CHARS);
         if (!val) return;
         if (hasSpamLinkClient(val)) {
-          errEl.textContent = "Comments mein website links allowed nahi hain.";
+          errEl.textContent = "Website links are not allowed in comments.";
           errEl.style.display = "block";
           return;
         }
@@ -4852,7 +4850,7 @@
           });
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.ok || !Array.isArray(data.comments)) {
-            throw new Error((data && data.error) ? data.error : "Comment save nahi hua.");
+            throw new Error((data && data.error) ? data.error : "Could not save comment.");
           }
           state.comments[book.id] = data.comments;
           const m = state.metrics[book.id] || { likes: 0, dislikes: 0, reads: 0, commentsCount: 0 };
@@ -4865,7 +4863,7 @@
           updateSingleCardDom(book);
         } catch (err) {
           sendBtn.textContent = "Post"; sync();
-          errEl.textContent = (err && err.message) ? err.message : "Comment save nahi hua.";
+          errEl.textContent = (err && err.message) ? err.message : "Could not save comment.";
           errEl.style.display = "block";
         }
       };
@@ -4892,7 +4890,7 @@
       } catch (_) {
         const sb = document.getElementById("igCommentsScroll"), err = document.getElementById("igErrorBanner");
         if (sb) sb.innerHTML = buildCommentListHtml(existing, false);
-        if (err) { err.textContent = "Notes load nahi ho sake."; err.style.display = "block"; }
+        if (err) { err.textContent = "Could not load notes."; err.style.display = "block"; }
       }
     }
 
