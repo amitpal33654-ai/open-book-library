@@ -4007,15 +4007,13 @@
       const cleanId = String(iaId || "").trim();
       if (!cleanId) return null;
       const detailsUrl = "https://archive.org/details/" + encodeURIComponent(cleanId);
-      // Use Archive.org's canonical embed details URL (no redirect, no stripped view=theater query)
-      const embedUrl = detailsUrl + "?ui=embed&wrapper=false";
       const fallback = {
         iaId: cleanId,
         detailsUrl,
         isBorrowRestricted: false,
         bestDownloadUrl: null,
         bestFormatLabel: "Archive",
-        formats: [{ key: "flipbook", label: "Interactive Reader", url: embedUrl }]
+        formats: [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(cleanId) }]
       };
       try {
         let meta = null;
@@ -4043,7 +4041,7 @@
         const bestFile = scored[0] || null;
         const pdfFile = scored.find(f => f.ext === "PDF");
         const txtFile = scored.find(f => f.ext === "HTML" || f.ext === "TXT");
-        const formats = [{ key: "flipbook", label: "Interactive Reader", url: embedUrl }];
+        const formats = [{ key: "flipbook", label: "Interactive Reader", url: "https://archive.org/embed/" + encodeURIComponent(cleanId) }];
         if (pdfFile) formats.push({ key: "pdf", label: "Clean PDF View", url: pdfFile.url });
         if (txtFile) formats.push({ key: "text", label: txtFile.ext + " Text View", url: txtFile.url });
         return {
@@ -4166,18 +4164,10 @@
     }
 
     function applyPageToUrl(formatKey, baseUrl, pageNum) {
-      const p = Math.max(0, Math.floor(Number(pageNum || 0)));
+      const p = Number(pageNum || 0);
       const clean = String(baseUrl || "").split("#")[0];
       if (formatKey === "flipbook") {
-        // Use Archive.org's canonical path-based URL (/details/<id>/page/n<P>/mode/1up?ui=embed&wrapper=false)
-        // so the page index is sent in the HTTP request path itself (no 301/302 redirect, no hash drop on mobile).
-        const m = clean.match(/^https:\/\/archive\.org\/(?:embed|details|stream)\/([^/?#]+)/i);
-        if (m) {
-          const iaId = m[1];
-          return p > 0
-            ? "https://archive.org/details/" + iaId + "/page/n" + p + "/mode/1up?ui=embed&wrapper=false"
-            : "https://archive.org/details/" + iaId + "?ui=embed&wrapper=false#mode/1up";
-        }
+        // Always open Archive BookReader in full-width single-page 1up mode (prevents narrow vertical thumbnail strip on phones)
         return p > 0 ? clean + "#page/n" + p + "/mode/1up" : clean + "#mode/1up";
       }
       if (formatKey === "pdf" && p > 0) return clean + "#page=" + p;
