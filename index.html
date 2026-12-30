@@ -67,6 +67,11 @@
       --radius-md: 12px;
       --radius-lg: 16px;
       --radius-xl: 20px;
+      --reader-stage-bg: #0f1218;
+      --sb-track: #12151c;
+      --sb-thumb: #3b4252;
+      --sb-hover: #525c72;
+      color-scheme: dark;
     }
 
     html[data-theme="light"] {
@@ -96,6 +101,11 @@
       --shadow-lg: 0 22px 54px rgba(27, 29, 34, 0.16);
       --shimmer-a: #ece6da;
       --shimmer-b: #f6f2ea;
+      --reader-stage-bg: #fcfbf8;
+      --sb-track: #efeae0;
+      --sb-thumb: #c5bdb0;
+      --sb-hover: #a89f91;
+      color-scheme: light;
     }
 
     *, *::before, *::after {
@@ -107,6 +117,24 @@
     html {
       scroll-behavior: smooth;
       -webkit-tap-highlight-color: transparent;
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+      scrollbar-width: thin;
+    }
+    .modal, .reader-dropdown, .ig-comments-scroll, .summary-popup {
+      scrollbar-color: var(--sb-thumb) var(--sb-track);
+      scrollbar-width: thin;
+    }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--sb-track); }
+    ::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; border: 2px solid var(--sb-track); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--sb-hover); }
+    input[type="search"]::-webkit-search-decoration,
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-results-button,
+    input[type="search"]::-webkit-search-results-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+      display: none;
     }
 
     body {
@@ -709,6 +737,7 @@
       border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
+      height: 100%;
       overflow: hidden;
       box-shadow: var(--shadow-sm);
       transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -723,7 +752,9 @@
 
     .cover-wrap {
       position: relative;
+      width: 100%;
       aspect-ratio: 2 / 3;
+      flex-shrink: 0;
       background: linear-gradient(110deg, var(--shimmer-a) 8%, var(--shimmer-b) 18%, var(--shimmer-a) 33%);
       background-size: 200% 100%;
       animation: shimmer 1.25s linear infinite;
@@ -738,6 +769,7 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: top center;
       display: block;
       opacity: 0;
       transition: opacity 0.26s ease, transform 0.3s ease;
@@ -922,10 +954,14 @@
       font-size: 0.98rem;
       font-weight: 700;
       line-height: 1.25;
+      min-height: 2.5em;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
+      word-break: break-word;
       color: var(--text);
       cursor: pointer;
     }
@@ -1106,7 +1142,7 @@
     .footer-inner {
       max-width: 1240px;
       margin: 0 auto;
-      padding: 18px 16px 26px;
+      padding: 18px 74px 28px 16px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1114,6 +1150,11 @@
       gap: 12px;
       font-size: 0.8rem;
       color: var(--muted);
+    }
+    @media (max-width: 719px) {
+      .footer-inner {
+        padding: 18px 16px 76px 16px;
+      }
     }
     .footer-inner a {
       color: var(--accent);
@@ -1717,7 +1758,7 @@
       min-height: 0;
       border-radius: 9px;
       overflow: hidden;
-      background: #0b0d11;
+      background: var(--reader-stage-bg);
     }
     .reader-frame {
       width: 100%;
@@ -1725,7 +1766,7 @@
       min-height: 0;
       border: 1px solid var(--border);
       border-radius: 9px;
-      background: #0b0d11;
+      background: var(--reader-stage-bg);
       display: block;
     }
     .fs-controls {
@@ -1870,6 +1911,24 @@
       padding: 14px 16px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
+    }
+    #igCloseBtn {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #igCloseBtn:hover {
+      background: var(--surface-3);
+      border-color: var(--accent);
+      color: var(--accent);
     }
     .ig-header-title {
       font-family: var(--font-serif);
@@ -2159,7 +2218,8 @@
     const CONTACT_EMAIL = "amit812723@gmail.com";
     const VISITOR_COUNTRY = String(window.__USER_COUNTRY__ || "").toUpperCase();
     const IS_MOBILE = window.innerWidth < 720;
-    const OL_BATCH = IS_MOBILE ? 10 : 14, IA_BATCH = IS_MOBILE ? 12 : 16, HI_BATCH = IS_MOBILE ? 6 : 8;
+    const FEED_BATCH_SIZE = 20;
+    const OL_BATCH = 14, IA_BATCH = 28, HI_BATCH = IS_MOBILE ? 8 : 10;
     const MAX_COMMENT_CHARS = 250, MAX_RECENT_SEARCHES = 8, FEED_CACHE_TTL = 10 * 60 * 1000;
 
     const ICONS = {
@@ -2176,7 +2236,10 @@
       book: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
       thumbUp: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
       thumbDown: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>',
-      comment: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
+      comment: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+      fullscreen: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+      menu: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>',
+      close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
     };
 
     const AVATAR_GRADIENTS = [
@@ -2368,8 +2431,10 @@
       try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
     }
 
-    const defaultReaderPrefs = { theme: "dark", fontSize: 18, pdfDarkMode: false };
-    const savedReaderPrefs = safeReadStorage("ob_reader_prefs", defaultReaderPrefs);
+    const initialSiteTheme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+    const defaultReaderPrefs = { theme: initialSiteTheme, themeExplicit: false, fontSize: 18, pdfDarkMode: false };
+    const savedReaderPrefs = safeReadStorage("ob_reader_prefs", null);
+    const hasExplicitReaderTheme = Boolean(savedReaderPrefs && savedReaderPrefs.themeExplicit && ["dark", "sepia", "light"].includes(savedReaderPrefs.theme));
 
     const state = {
       view: "feed",
@@ -2394,6 +2459,7 @@
       fetchGen: 0,
       hasMore: true,
       books: [],
+      pendingBatch: [],
       seenMergeKeys: new Map(),
       metrics: {},
       userVotes: safeReadStorage("ob_user_votes", {}),
@@ -2401,8 +2467,10 @@
       bookmarks: safeReadStorage("ob_bookmarks", {}),
       recentSearches: Array.isArray(safeReadStorage("ob_recent_searches", [])) ? safeReadStorage("ob_recent_searches", []) : [],
       readerPrefs: {
-        theme: ["dark", "sepia", "light"].includes(savedReaderPrefs.theme) ? savedReaderPrefs.theme : "dark",
-        fontSize: Math.min(26, Math.max(14, Number(savedReaderPrefs.fontSize) || 18))
+        theme: hasExplicitReaderTheme ? savedReaderPrefs.theme : initialSiteTheme,
+        themeExplicit: hasExplicitReaderTheme,
+        fontSize: Math.min(26, Math.max(14, Number(savedReaderPrefs && savedReaderPrefs.fontSize) || 18)),
+        pdfDarkMode: Boolean(savedReaderPrefs && savedReaderPrefs.pdfDarkMode)
       },
       comments: {},
       activeReaderSessionId: 0,
@@ -2491,6 +2559,9 @@
       btnThemeToggle.innerHTML = next === "light" ? ICONS.moon : ICONS.sun;
       btnThemeToggle.title = next === "light" ? "Switch to Dark Mode" : "Switch to Light Mode";
       try { localStorage.setItem("ob_theme", next); } catch (_) {}
+      if (state && state.readerPrefs && !state.readerPrefs.themeExplicit) {
+        state.readerPrefs.theme = next;
+      }
     }
 
     // ===== Recent Searches =====
@@ -2707,9 +2778,16 @@
     function toggleFinished(book) {
       if (!book || !book.id) return;
       if (!state.library[book.id]) state.library[book.id] = book;
-      const prev = state.bookmarks[book.id] || { source: book.preferredSource || "archive", savedAt: Date.now() };
+      const prev = state.bookmarks[book.id] || {};
       const nextDone = !Boolean(prev.finished);
-      state.bookmarks[book.id] = { ...prev, finished: nextDone, savedAt: Date.now() };
+      const nextBm = {
+        ...prev,
+        source: prev.source || book.preferredSource || "archive",
+        opened: Boolean(prev.opened || prev.editionId || Number(prev.page) > 0 || Number(prev.scrollPct) > 0 || Number(prev.scrollY) > 0),
+        finished: nextDone,
+        savedAt: Date.now()
+      };
+      state.bookmarks[book.id] = nextBm;
       if (state.activeReaderBookId === book.id) state.activeReaderRemoved = false;
       safeWriteStorage("ob_library", state.library);
       safeWriteStorage("ob_bookmarks", state.bookmarks);
@@ -2717,7 +2795,7 @@
       if (state.view === "library") renderLibrary();
       else updateSingleCardDom(book);
       refreshReaderSaveBtn(book);
-      showToast(nextDone ? "Marked as Finished!" : "Moved back to Reading", { type: "success" });
+      showToast(nextDone ? "Marked as Finished!" : (isBookReading(nextBm) ? "Moved back to Reading" : "Moved back to Saved"), { type: "success" });
     }
 
     function openConfirmModal(title, message, confirmLabel, onConfirm) {
@@ -2863,7 +2941,7 @@
       modalTitle.textContent = "Feedback & Suggestions";
       const mailtoHref = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("OpenBook Feed — Suggestion / Feedback");
       modalBody.innerHTML =
-        '<div class="info-box"><div class="info-box-title">Apna Sujhav ya Bug Report Bhejein</div><div class="info-box-sub">Email: ' + escapeHtml(CONTACT_EMAIL) + '</div></div>' +
+        '<div class="info-box"><div class="info-box-title">Share Your Suggestion or Bug Report</div><div class="info-box-sub">Email: ' + escapeHtml(CONTACT_EMAIL) + '</div></div>' +
         '<div class="share-stack">' +
           '<a class="btn-link btn-primary share-full-btn" href="' + mailtoHref + '">Open Email App &amp; Send Mail</a>' +
           '<button type="button" class="share-full-btn" id="copyEmailBtn">Copy Email Address</button>' +
@@ -3132,6 +3210,69 @@
       return Math.round((sum / tokens.length) * 65) + (String(book.title || "").toLowerCase().includes(q.toLowerCase()) ? 30 : 0);
     }
 
+    const LANG_MATCH_RULES = {
+      hi: { codes: ["hi","hin","hindi"], script: /[\u0900-\u097F]/ },
+      en: { codes: ["en","eng","english"] },
+      ur: { codes: ["ur","urd","urdu"], script: /[\u0600-\u06FF]/ },
+      sa: { codes: ["sa","san","sanskrit"], script: /[\u0900-\u097F]/ },
+      bn: { codes: ["bn","ben","bengali","bangla"], script: /[\u0980-\u09FF]/ },
+      mr: { codes: ["mr","mar","marathi"], script: /[\u0900-\u097F]/ },
+      ta: { codes: ["ta","tam","tamil"], script: /[\u0B80-\u0BFF]/ },
+      te: { codes: ["te","tel","telugu"], script: /[\u0C00-\u0C7F]/ },
+      gu: { codes: ["gu","guj","gujarati"], script: /[\u0A80-\u0AFF]/ },
+      kn: { codes: ["kn","kan","kannada"], script: /[\u0C80-\u0CFF]/ },
+      ml: { codes: ["ml","mal","malayalam"], script: /[\u0D00-\u0D7F]/ },
+      pa: { codes: ["pa","pan","punjabi"], script: /[\u0A00-\u0A7F]/ },
+      es: { codes: ["es","spa","spanish"] },
+      fr: { codes: ["fr","fre","fra","french"] },
+      de: { codes: ["de","ger","deu","german"] },
+      ar: { codes: ["ar","ara","arabic"], script: /[\u0600-\u06FF]/ },
+      fa: { codes: ["fa","per","fas","persian","farsi"], script: /[\u0600-\u06FF]/ },
+      ru: { codes: ["ru","rus","russian"], script: /[\u0400-\u04FF]/ },
+      zh: { codes: ["zh","chi","zho","chinese"], script: /[\u4E00-\u9FFF]/ },
+      ja: { codes: ["ja","jpn","japanese"], script: /[\u3040-\u30FF\u4E00-\u9FFF]/ },
+      pt: { codes: ["pt","por","portuguese"] },
+      it: { codes: ["it","ita","italian"] },
+      ko: { codes: ["ko","kor","korean"], script: /[\uAC00-\uD7AF]/ },
+      tr: { codes: ["tr","tur","turkish"] },
+      la: { codes: ["la","lat","latin"] },
+      el: { codes: ["el","gre","ell","greek"], script: /[\u0370-\u03FF]/ }
+    };
+    const EN_CLASSIC_OR_TEXTBOOK_RE = /\b(pride and prejudice|sense and sensibility|moby.?dick|sherlock holmes|alice'?s adventures|frankenstein|english\s+(?:class|reader|grammar|textbook|workbook|primer)|ncert\s+english|cbse\s+english|class\s*(?:1|i|2|ii|3|iii|4|iv|5|v)\s+english)\b/i;
+
+    function isSpamOrNonBook(iaId, title, subj = "") {
+      const id = String(iaId || "").trim();
+      const t = String(title || "").trim();
+      if (!id || id.length < 3 || t.length < 2) return true;
+      if (/^(?:tv|policy|test|demo|tmp|temp|misc|file|docs?|data|index|readme|\d{1,5})$/i.test(id)) return true;
+      if (/^(?:tv|policy|untitled|test|index|readme|0+)$/i.test(t)) return true;
+      const idLow = id.toLowerCase();
+      const tLow = t.toLowerCase();
+      if (/(?:mame\d|romcollection|popularbradownloadmore|downloadmore|notsnd-bra|newrtbra|simpsons-lat|popularbra)/.test(idLow + " " + tLow)) return true;
+      const hay = t + " " + String(subj || "");
+      if (/\b(rom collection|mame\s*\d|tv\s*dump|full\s*episodes?|s\d{2}e\d{2}|keygen|warez|crack(?:ed)?\s*software|firmware\s*dump|apk\s*download|gameplay|radio\s*broadcast|news\s*clips?|commercials?\s*compilation|catalog\s*of\s*copyright\s*entries)\b/i.test(hay)) return true;
+      return false;
+    }
+
+    function matchesLanguage(title, langs, langKey) {
+      if (!langKey || langKey === "all") return true;
+      const rule = LANG_MATCH_RULES[langKey];
+      if (!rule) return true;
+      const t = String(title || "");
+      const normLangs = Array.isArray(langs) ? langs.map(x => String(x || "").trim().toLowerCase()).filter(Boolean) : [];
+      const hasCode = normLangs.some(l => rule.codes.some(c => l === c || (c.length >= 4 && l.includes(c))));
+      const hasScript = rule.script ? rule.script.test(t) : false;
+      const isIndicOrNonLatin = Boolean(rule.script) && langKey !== "en";
+      if (isIndicOrNonLatin && !hasScript) {
+        if (EN_CLASSIC_OR_TEXTBOOK_RE.test(t)) return false;
+        const hasEngTag = normLangs.some(l => l === "en" || l === "eng" || l.includes("english"));
+        if (hasEngTag && !hasCode) return false;
+      }
+      if (hasScript || hasCode) return true;
+      if (!normLangs.length) return !isIndicOrNonLatin;
+      return false;
+    }
+
     function matchesCategory(title, subj, catKey) {
       if (!catKey || catKey === "all") return true;
       const cfg = getCatObj(catKey);
@@ -3139,26 +3280,44 @@
       const t = String(title || "");
       const hay = (t + " " + String(subj || "")).trim();
       if (cfg.exc && cfg.exc.test(hay) && !cfg.inc.test(t)) return false;
+      if (["art","science","psychology","history","medical"].includes(catKey) && /\b(dictionary|lexicon|glossary|thesaurus|encyclop[ae]dia)\b/i.test(t) && !cfg.inc.test(t)) {
+        return false;
+      }
       return cfg.inc.test(hay);
     }
 
-    function detectCategory(text = "") {
+    function detectCategoryFromText(text) {
       const t = String(text || "").toLowerCase();
-      if (/ayurved|herbal|unani|siddha|charak|sushrut|ashtang|astang|nighantu|आयुर्वेद|चरक|सुश्रुत/.test(t)) return "ayurveda";
-      if (/medic|health|anatom|patholog|clinic|pharmac|surger|diseas|mbbs|chikitsa|चिकित्सा/.test(t)) return "medical";
-      if (/physics|math|algebra|calcul|geometr|trigonometr|chemist|ganit|bhautik|भौतिक|गणित/.test(t)) return "physics_math";
-      if (/comput|program|software|engineer|technolog|python|javascript|algorith|कंप्यूटर/.test(t)) return "tech";
-      if (/scien|biolog|ecolog|cell|astron|botan|zoolog|darwin|evolut|vigyan|विज्ञान/.test(t)) return "science";
-      if (/histor|ancie|empire|war|chronicle|civiliz|revolution|itihas|इतिहास/.test(t)) return "history";
-      if (/poet|poem|drama|shayari|ghazal|kavita|kavya|dohe|verse|कविता|काव्य|शायरी/.test(t)) return "poetry";
-      if (/philosoph|relig|spirit|gita|ved|upanishad|buddh|islam|bible|darshan|दर्शन|गीता/.test(t)) return "philosophy";
-      if (/psycholog|mindset|self-help|habit|manovigyan|मनोविज्ञान/.test(t)) return "psychology";
-      if (/law|politic|constitut|govern|kanoon|samvidhan|कानून|संविधान/.test(t)) return "law_politics";
-      if (/econom|financ|business|trade|money|wealth|arthashastra|अर्थशास्त्र/.test(t)) return "economics";
-      if (/biograph|memoir|autobiog|jeevani|atmakatha|जीवनी/.test(t)) return "biography";
-      if (/art|music|paint|architect|drawing|sangeet|कला|संगीत/.test(t)) return "art";
-      if (/child|fairy|fable|panchatantra|पंचतंत्र/.test(t)) return "children";
-      return "literature";
+      if (/\b(ayurved\w*|herbal|unani|siddha|charak\w*|sushrut\w*|ashtang\w*|astang\w*|nighantu)\b|आयुर्वेद|चरक|सुश्रुत/.test(t)) return "ayurveda";
+      if (/\b(medic\w*|health\w*|anatom\w*|patholog\w*|clinic\w*|pharmac\w*|surger\w*|diseas\w*|mbbs|chikitsa)\b|चिकित्सा/.test(t)) return "medical";
+      if (/\b(physic\w*|math\w*|algebra\w*|calcul\w*|geometr\w*|trigonometr\w*|chemist\w*|ganit|bhautik\w*)\b|भौतिक|गणित/.test(t)) return "physics_math";
+      if (/\b(comput\w*|program\w*|software|engineer\w*|technolog\w*|python|javascript|algorith\w*)\b|कंप्यूटर/.test(t)) return "tech";
+      if (/\b(biolog\w*|ecolog\w*|astron\w*|botan\w*|zoolog\w*|darwin|evolut\w*|vigyan|science)\b|विज्ञान/.test(t)) return "science";
+      if (/\b(poet\w*|poem\w*|drama|shayari|ghazal|kavita|kavya|dohe|verse\w*|sonnet\w*)\b|कविता|काव्य|शायरी/.test(t)) return "poetry";
+      if (/\b(fairy\s*tales?|fables?|panchatantra|children'?s\s*(?:stories|literature|fiction)|juvenile\s*fiction|nursery)\b|पंचतंत्र/.test(t)) return "children";
+      if (/\b(philosoph\w*|relig\w*|spirit\w*|gita|vedas?|vedanta|upanishad|buddh\w*|islam\w*|bible|quran|darshan|ethics)\b|दर्शन|गीता/.test(t)) return "philosophy";
+      if (/\b(psycholog\w*|mindset|self[- ]help|habit\w*|manovigyan|psychoanaly\w*|cognitive)\b|मनोविज्ञान/.test(t)) return "psychology";
+      if (/\b(laws?|legal|politic\w*|constitut\w*|govern\w*|kanoon|samvidhan)\b|कानून|संविधान/.test(t)) return "law_politics";
+      if (/\b(econom\w*|financ\w*|business|trade|commerce|money|wealth|investing|arthashastra)\b|अर्थशास्त्र/.test(t)) return "economics";
+      if (/\b(biograph\w*|memoir\w*|autobiog\w*|jeevani|atmakatha)\b|जीवनी/.test(t)) return "biography";
+      if (/\b(histor\w*|empire|chronicle|civiliz\w*|revolution|dynasty|itihas\w*|world\s*war|ancient\s*history)\b|इतिहास/.test(t)) return "history";
+      if (/\b(art|arts|music\w*|paint\w*|architect\w*|sculpt\w*|drawing|sangeet)\b|कला|संगीत/.test(t)) return "art";
+      return "";
+    }
+
+    function detectCategory(titleOrText = "", subj = "") {
+      const title = String(titleOrText || "");
+      const s = String(subj || "");
+      const combined = (title + " " + s).toLowerCase();
+      if (/\b(dictionary|lexicon|glossary|thesaurus|encyclop[ae]dia)\b/i.test(title)) return "literature";
+      const fromTitle = detectCategoryFromText(title);
+      if (fromTitle) return fromTitle;
+      if (/\b(short\s+stories|fiction|novels?|romance|mystery|thriller|upanyas|kahani|tales?)\b|उपन्यास|कहानी/.test(combined)) {
+        if (/\b(fairy\s*tales?|fables?|panchatantra|children'?s|juvenile\s*fiction)\b|पंचतंत्र/.test(combined)) return "children";
+        return "literature";
+      }
+      const fromSubj = detectCategoryFromText(s);
+      return fromSubj || "literature";
     }
     function cleanTitleCore(t) { return String(t || "").split(/[:(\[;]/)[0].toLowerCase().replace(/^(the|a|an)\s+/i, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim(); }
     function formatGutenbergAuthor(raw) {
@@ -3255,12 +3414,13 @@
       const title = doc.title || "Untitled Open Book";
       const author = (doc.author_name && doc.author_name[0]) || "Unknown Author";
       const subjects = (doc.subject || []).slice(0, 5).join(", ");
+      if (isSpamOrNonBook(bestIaId, title, subjects)) return null;
       if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subjects, state.category)) return null;
       const coverId = doc.cover_i || null;
       const langs = Array.isArray(doc.language) ? doc.language.map(x => String(x).toLowerCase()) : [];
       const coverUrl = coverId ? "/api/cover/" + coverId : ("https://archive.org/services/img/" + encodeURIComponent(bestIaId));
       const directCoverUrl = coverId ? "https://covers.openlibrary.org/b/id/" + coverId + "-M.jpg?default=false" : coverUrl;
-      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subjects);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title, subjects);
       const summary = subjects ? "Subjects: " + subjects + " (" + (doc.first_publish_year || "Archive") + ")" : "Open Library + Archive edition (" + (doc.first_publish_year || "Archive") + ").";
       return {
         id, mergeKey: makeMergeKey(title, author, id), title, author, category, langs, summary, coverUrl, directCoverUrl,
@@ -3275,11 +3435,12 @@
       const title = Array.isArray(iaDoc.title) ? iaDoc.title[0] : (iaDoc.title || iaId);
       const author = Array.isArray(iaDoc.creator) ? iaDoc.creator[0] : (iaDoc.creator || "Archive Contributor");
       const subj = Array.isArray(iaDoc.subject) ? iaDoc.subject.slice(0, 5).join(", ") : (iaDoc.subject || "");
+      if (isSpamOrNonBook(iaId, title, subj)) return null;
       if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subj, state.category)) return null;
       const rawLangs = Array.isArray(iaDoc.language) ? iaDoc.language : (iaDoc.language ? [iaDoc.language] : []);
       const langs = rawLangs.map(x => String(x).toLowerCase());
       const langStr = langs.slice(0, 2).join(", ");
-      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subj);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title, subj);
       const coverUrl = "https://archive.org/services/img/" + encodeURIComponent(iaId);
       const summary = (subj ? "Archive.org • " + subj : "Internet Archive Edition") + (langStr ? " [" + langStr + "]" : "") + (iaDoc.year ? " (" + iaDoc.year + ")" : "");
       return {
@@ -3298,7 +3459,7 @@
       const subjects = [...(gBook.subjects || []), ...(gBook.bookshelves || [])].slice(0, 4).join(", ");
       if (!state.query.trim() && state.category !== "all" && !matchesCategory(title, subjects, state.category)) return null;
       const langs = Array.isArray(gBook.languages) ? gBook.languages.map(x => String(x).toLowerCase()) : [];
-      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title + " " + subjects);
+      const category = (!state.query.trim() && state.category !== "all") ? state.category : detectCategory(title, subjects);
       const coverUrl = fmts.coverUrl || FALLBACK_COVER;
       const summary = subjects ? "Project Gutenberg • " + subjects : "Project Gutenberg edition (" + (gBook.download_count || 0) + " downloads).";
       const edition = {
@@ -3415,9 +3576,21 @@
       const best = book.preferredSource === "gutenberg" ? "Gutenberg" : "Archive";
       return hasG && hasA ? { text: "2 Sources • " + best, dual: true } : { text: best, dual: false };
     }
+    function formatReads(n) {
+      const num = Number(n || 0);
+      return num + (num === 1 ? " read" : " reads");
+    }
+    function isBookReading(bm) {
+      return Boolean(
+        bm &&
+        !bm.finished &&
+        (bm.opened || bm.editionId || Number(bm.page) > 0 || Number(bm.scrollPct) > 0 || Number(bm.scrollY) > 0)
+      );
+    }
     function getBookmarkLabel(bm) {
       if (!bm) return "";
       if (bm.finished) return "Finished";
+      if (!isBookReading(bm)) return "";
       if (bm.source === "gutenberg") {
         const pct = Math.round((bm.scrollPct || 0) * 100);
         return pct > 0 ? pct + "% read" : "In progress";
@@ -3442,7 +3615,7 @@
       const bmText = getBookmarkLabel(bm);
 
       const metaEl = card.querySelector(".book-meta");
-      if (metaEl) metaEl.textContent = book.author + (m.reads > 0 ? " • " + m.reads + " reads" : "");
+      if (metaEl) metaEl.textContent = book.author + (m.reads > 0 ? " • " + formatReads(m.reads) : "");
 
       const pillEl = card.querySelector(".source-pill");
       if (pillEl) {
@@ -3457,7 +3630,7 @@
       }
 
       const readBtn = card.querySelector(".btn-read");
-      if (readBtn) readBtn.textContent = (bm && !bm.finished) ? "Resume" : "Read";
+      if (readBtn) readBtn.textContent = isBookReading(bm) ? "Resume" : "Read";
 
       const saveTopBtn = card.querySelector(".cover-top-btn");
       if (saveTopBtn && !saveTopBtn.classList.contains("remove-mode")) {
@@ -3614,7 +3787,7 @@
           gPage: state.gPage,
           iaSort: state.iaSort,
           homeOlTopic: state.homeOlTopic,
-          books: state.books.slice(0, 36)
+          books: state.books.slice(0, 40)
         }));
       } catch (_) {}
     }
@@ -3654,6 +3827,10 @@
           mergeBookInto(ex, b);
           updateSingleCardDom(ex);
         } else {
+          if (!opts.skipLangFilter && state.language !== "all" && !matchesLanguage(b.title, b.langs, state.language)) {
+            if (ctx.langFallback && !EN_CLASSIC_OR_TEXTBOOK_RE.test(b.title)) ctx.langFallback.push(b);
+            return;
+          }
           state.seenMergeKeys.set(b.mergeKey, b);
           brandNew.push(b);
         }
@@ -3662,20 +3839,34 @@
       if (!brandNew.length) return 0;
       const sortedNew = sortBooks(brandNew);
 
+      // Cap browse batches cleanly at FEED_BATCH_SIZE (20) so 2/4/5-column grids end on full rows
+      let toRender = sortedNew;
+      if (!state.query.trim() && !opts.ignoreCap && typeof ctx.remaining === "number") {
+        if (ctx.remaining <= 0) {
+          state.pendingBatch.push(...sortedNew);
+          return 0;
+        }
+        if (sortedNew.length > ctx.remaining) {
+          toRender = sortedNew.slice(0, ctx.remaining);
+          state.pendingBatch.push(...sortedNew.slice(ctx.remaining));
+        }
+        ctx.remaining -= toRender.length;
+      }
+
       if (isReset && !ctx.firstRendered) {
         ctx.firstRendered = true;
         grid.innerHTML = "";
-        state.books = [...sortedNew];
-        renderBooks(sortedNew, true);
+        state.books = [...toRender];
+        renderBooks(toRender, true);
         warmUpSitemapBooks(state.books);
       } else {
-        state.books.push(...sortedNew);
-        renderBooks(sortedNew, false);
+        state.books.push(...toRender);
+        renderBooks(toRender, false);
       }
 
       statusEl.textContent = "Showing " + state.books.length + " open-access books" + (ctx.pending > 0 ? " • loading more sources..." : "");
-      patchMetricsInBackground(sortedNew, gen);
-      return sortedNew.length;
+      patchMetricsInBackground(toRender, gen);
+      return toRender.length;
     }
 
     async function runStreamingFetch(gen, isReset, ctx) {
@@ -3786,7 +3977,7 @@
       if (reset) {
         state.olHasMore = true; state.iaHasMore = true; state.gHasMore = true;
         state.apiFeedPage = 1; state.apiFeedDone = forceFresh;
-        state.books = []; state.seenMergeKeys.clear(); state.hasMore = true;
+        state.books = []; state.pendingBatch = []; state.seenMergeKeys.clear(); state.hasMore = true;
 
         // Instant session cache restore for browse views (<30ms on phone!)
         if (!forceFresh && !state.query.trim()) {
@@ -3801,7 +3992,8 @@
             state.homeOlTopic = cached.homeOlTopic || "classic";
             const restored = cached.books
               .map(b => evaluateBookQuality(b))
-              .filter(b => state.category === "all" || matchesCategory(b.title, b.summary, state.category));
+              .filter(b => state.category === "all" || matchesCategory(b.title, b.summary, state.category))
+              .slice(0, FEED_BATCH_SIZE);
             if (restored.length) {
               restored.forEach(b => state.seenMergeKeys.set(b.mergeKey, b));
               state.books = restored;
@@ -3830,10 +4022,33 @@
           ? 'Searching for “' + state.query.trim() + '”...'
           : "Loading " + (state.category === "all" ? "fresh books..." : getCatObj(state.category).short + " books...");
       } else {
+        // Serve stashed overflow items instantly before hitting upstream APIs
+        if (!state.query.trim() && state.pendingBatch.length > 0) {
+          const take = state.pendingBatch.splice(0, FEED_BATCH_SIZE);
+          state.books.push(...take);
+          renderBooks(take, false);
+          patchMetricsInBackground(take, myGen);
+          if (take.length >= FEED_BATCH_SIZE) {
+            state.hasMore = state.pendingBatch.length > 0 || state.iaHasMore || state.olHasMore || state.gHasMore;
+            statusEl.textContent = state.hasMore
+              ? "Showing " + state.books.length + " open-access books"
+              : "All " + state.books.length + " results shown.";
+            loadMoreBtn.style.display = state.hasMore ? "inline-flex" : "none";
+            state.loading = false;
+            return;
+          }
+          // Partial take from pendingBatch — top up the remaining slots from upstream
+          var partialTaken = take.length;
+        }
         statusEl.textContent = "Loading more books...";
       }
 
-      const ctx = { firstRendered: false, pending: 0 };
+      const ctx = {
+        firstRendered: false,
+        pending: 0,
+        remaining: state.query.trim() ? Infinity : Math.max(0, FEED_BATCH_SIZE - (typeof partialTaken === "number" ? partialTaken : 0)),
+        langFallback: []
+      };
 
       try {
         // Fast path: Cloudflare Edge-Cached /api/feed (pages 1..3, 0 D1 cost, strictly category-filtered!)
@@ -3857,7 +4072,8 @@
                 state.iaPage = state.apiFeedPage;
                 state.olOffset = (state.apiFeedPage - 1) * OL_BATCH;
                 state.gPage = state.apiFeedPage;
-                mergeAndAppendStreamChunk(cleaned, { gen: myGen, isReset: reset, ctx });
+                // /api/feed already applies balanced language filtering + never-empty fallback server-side
+                mergeAndAppendStreamChunk(cleaned, { gen: myGen, isReset: reset, ctx, skipLangFilter: true });
                 state.hasMore = true;
                 if (reset) writeFeedCache();
                 statusEl.textContent = "Showing " + state.books.length + " " + (state.category === "all" ? "open-access" : getCatObj(state.category).short) + " books";
@@ -3872,6 +4088,11 @@
 
         await runStreamingFetch(myGen, reset, ctx);
         if (state.fetchGen !== myGen) return;
+
+        // Never-Empty Fallback for regional language browse tabs when direct upstream returns < 5 strict matches
+        if (reset && !state.query.trim() && state.books.length < 5 && ctx.langFallback.length > 0) {
+          mergeAndAppendStreamChunk(ctx.langFallback.slice(0, FEED_BATCH_SIZE), { gen: myGen, isReset: true, ctx, skipLangFilter: true });
+        }
 
         // Retry page 1 once if randomized browse seed returned almost nothing
         if (reset && !state.query.trim() && state.books.length < 4 && (state.iaPage > 2 || state.olOffset > 0 || state.gPage > 2)) {
@@ -3974,7 +4195,7 @@
           return;
         }
 
-        state.hasMore = state.iaHasMore || state.olHasMore || state.gHasMore;
+        state.hasMore = state.pendingBatch.length > 0 || state.iaHasMore || state.olHasMore || state.gHasMore;
         if (!state.query.trim() && state.books.length) writeFeedCache();
 
         if (state.hasMore) {
@@ -4020,9 +4241,9 @@
       };
       try {
         let meta = null;
-        try { meta = await fetchJsonWithTimeout("/api/archive-meta/" + encodeURIComponent(cleanId), 4000); } catch (_) {}
+        try { meta = await fetchJsonWithTimeout("/api/archive-meta/" + encodeURIComponent(cleanId), 3500); } catch (_) {}
         if (!meta || !Array.isArray(meta.files)) {
-          meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(cleanId), 6000);
+          meta = await fetchJsonWithTimeout("https://archive.org/metadata/" + encodeURIComponent(cleanId), 4500);
         }
         const files = Array.isArray(meta.files) ? meta.files : [], md = meta.metadata || {};
         const colStr = Array.isArray(md.collection) ? md.collection.join(" ").toLowerCase() : String(md.collection || "").toLowerCase();
@@ -4061,15 +4282,10 @@
       if (!arc) return null;
       book.sources.archive = arc;
       if (preferredIaId && String(preferredIaId).trim()) return inspectArchiveItem(preferredIaId);
-      const candidates = arc.iaIds.slice(0, 4);
-      let first = null;
-      for (const cid of candidates) {
-        const info = await inspectArchiveItem(cid);
-        if (!info) continue;
-        if (!first) first = info;
-        if (!info.isBorrowRestricted) return info;
-      }
-      return first;
+      const candidates = arc.iaIds.slice(0, 2);
+      const results = await Promise.all(candidates.map(cid => inspectArchiveItem(cid).catch(() => null)));
+      const valid = results.filter(Boolean);
+      return valid.find(info => !info.isBorrowRestricted) || valid[0] || null;
     }
 
     async function discoverAlternateSource(book) {
@@ -4129,6 +4345,7 @@
         source: progress.source || prev.source || "archive",
         editionId: progress.editionId !== undefined ? progress.editionId : (prev.editionId || null),
         formatKey: progress.formatKey || prev.formatKey || "",
+        opened: true,
         page: progress.page !== undefined ? Number(progress.page || 0) : (sameCopy ? Number(prev.page || 0) : 0),
         scrollY: progress.scrollY !== undefined ? Number(progress.scrollY || 0) : (sameCopy ? Number(prev.scrollY || 0) : 0),
         scrollPct: progress.scrollPct !== undefined ? Number(progress.scrollPct || 0) : (sameCopy ? Number(prev.scrollPct || 0) : 0),
@@ -4179,11 +4396,18 @@
 
     function applyGutenbergIframePrefs(frameEl) {
       if (!frameEl) return;
+      const bgMap = { dark: "#0f1218", sepia: "#f6efe2", light: "#fcfbf8" };
+      const targetBg = bgMap[state.readerPrefs.theme] || "#0f1218";
+      const stageEl = document.getElementById("readerStage");
+      if (stageEl) stageEl.style.background = targetBg;
+      frameEl.style.background = targetBg;
       try {
         const doc = frameEl.contentDocument || (frameEl.contentWindow && frameEl.contentWindow.document);
         if (!doc || !doc.documentElement) return;
         doc.documentElement.setAttribute("data-ob-theme", state.readerPrefs.theme);
         doc.documentElement.style.setProperty("--ob-fs", state.readerPrefs.fontSize + "px");
+        doc.documentElement.style.background = targetBg;
+        if (doc.body) doc.body.style.background = targetBg;
       } catch (_) {}
     }
 
@@ -4281,18 +4505,68 @@
         downloadBtnHtml = '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(bestDl)) + '" target="_blank" rel="noopener" title="Download ' + dlLabel + '">' + ICONS.download + '<span class="dl-label-text"> ' + dlLabel + '</span></a>';
         if (eds.length > 1) editionOptionsHtml = eds.map((e, i) => '<option value="' + e.gId + '"' + (e.gId === ed.gId ? " selected" : "") + '>Gutenberg Copy ' + (i + 1) + '</option>').join("");
       } else {
+        const loadingFallbackId = book.sources && book.sources.archive && book.sources.archive.iaId ? book.sources.archive.iaId : "";
+        const loadingDetailsUrl = loadingFallbackId ? "https://archive.org/details/" + encodeURIComponent(loadingFallbackId) : "";
         modalBody.innerHTML =
-          '<div class="reader-toolbar"><div class="rt-left"><div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", needsAltCheck) + '</div><span class="rt-auto-chip unsaved">Loading...</span></div></div>' +
-          '<div class="reader-stage" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.88rem;">Loading Internet Archive edition...</div>';
+          '<div class="reader-toolbar">' +
+            '<div class="rt-left">' +
+              '<div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", needsAltCheck) + '</div>' +
+              '<span class="rt-auto-chip unsaved">Loading…</span>' +
+            '</div>' +
+            '<div class="rt-right">' +
+              '<button type="button" id="readerDoneBtn" class="reader-only-desktop" title="Mark as finished">Mark Done</button>' +
+              '<button type="button" id="readerLibBtn" class="reader-only-desktop" title="Remove or Save in Library"></button>' +
+              '<button type="button" id="readerShareBtn" class="rt-icon-btn reader-only-desktop" title="Share book" aria-label="Share book">' + ICONS.share + '</button>' +
+              '<button type="button" class="rt-icon-btn" disabled title="Full Screen" aria-label="Full Screen">' + ICONS.fullscreen + '</button>' +
+              (loadingDetailsUrl ? '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(loadingDetailsUrl)) + '" target="_blank" rel="noopener" title="Open on Archive.org">↗</a>' : '') +
+              '<button type="button" class="rt-icon-btn menu-box-btn" disabled aria-label="More reader options" title="Options">' + ICONS.menu + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="reader-stage" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:0.9rem;">Loading Internet Archive edition…</div>';
+        refreshReaderSaveBtn(book);
         wireSourceTabs(book, sessionId);
+        const lLib = document.getElementById("readerLibBtn"), lDone = document.getElementById("readerDoneBtn"), lShare = document.getElementById("readerShareBtn");
+        if (lLib) lLib.onclick = () => toggleSave(book);
+        if (lDone) lDone.onclick = () => toggleFinished(book);
+        if (lShare) lShare.onclick = () => openShareModal(book);
+
         const targetIa = opts.editionId || (useSavedBm && savedBm.source === "archive" ? savedBm.editionId : null);
-        const info = await findBestOpenArchiveEdition(book, targetIa);
+        let timedOut = false;
+        const info = await Promise.race([
+          findBestOpenArchiveEdition(book, targetIa),
+          new Promise(resolve => setTimeout(() => { timedOut = true; resolve(null); }, 11000))
+        ]);
         if (state.activeReaderSessionId !== sessionId) return;
         if (!info || !info.iaId) {
+          const fbUrl = targetIa
+            ? "https://archive.org/details/" + encodeURIComponent(targetIa)
+            : loadingDetailsUrl;
           modalBody.innerHTML =
-            '<div class="reader-toolbar"><div class="rt-left"><div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div></div></div>' +
-            '<p style="color:var(--danger);font-size:0.9rem;padding:24px 0;">Could not load the Archive copy. Try another source or edition.</p>';
+            '<div class="reader-toolbar">' +
+              '<div class="rt-left">' +
+                '<div class="rt-sources" id="sourceTabsContainer">' + buildSourceTabsInnerHtml(book, "archive", false) + '</div>' +
+                '<span class="rt-auto-chip unsaved">' + (timedOut ? "Timed out" : "Unavailable") + '</span>' +
+              '</div>' +
+              '<div class="rt-right">' +
+                '<button type="button" id="readerShareBtn" class="rt-icon-btn reader-only-desktop" title="Share book" aria-label="Share book">' + ICONS.share + '</button>' +
+                (fbUrl ? '<a class="btn-link btn-primary" href="' + escapeHtml(safeUrl(fbUrl)) + '" target="_blank" rel="noopener" title="Open on Archive.org">↗</a>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="reader-stage" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;">' +
+              '<p style="color:var(--danger);font-size:0.92rem;font-weight:600;">' + (timedOut ? "Internet Archive took too long to respond." : "Could not load this Internet Archive edition.") + '</p>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">' +
+                (hasG ? '<button type="button" id="fallbackGutBtn" class="btn-primary">Switch to Gutenberg</button>' : '') +
+                '<button type="button" id="fallbackRetryBtn">Retry</button>' +
+                (fbUrl ? '<a class="btn-link" href="' + escapeHtml(safeUrl(fbUrl)) + '" target="_blank" rel="noopener">Open on Archive.org ↗</a>' : '') +
+              '</div>' +
+            '</div>';
           wireSourceTabs(book, sessionId);
+          const fShare = document.getElementById("readerShareBtn");
+          if (fShare) fShare.onclick = () => openShareModal(book);
+          const fGut = document.getElementById("fallbackGutBtn");
+          if (fGut) fGut.onclick = () => openInAppReader(book, { source: "gutenberg", isSwitch: true });
+          const fRetry = document.getElementById("fallbackRetryBtn");
+          if (fRetry) fRetry.onclick = () => openInAppReader(book, { source: "archive", editionId: targetIa || undefined, isSwitch: Boolean(opts.isSwitch) });
           return;
         }
         activeEditionId = info.iaId;
@@ -4367,10 +4641,10 @@
             '<button type="button" id="readerDoneBtn" class="reader-only-desktop" title="Mark as finished">Mark Done</button>' +
             '<button type="button" id="readerLibBtn" class="reader-only-desktop" title="Remove or Save in Library"></button>' +
             '<button type="button" id="readerShareBtn" class="rt-icon-btn reader-only-desktop" title="Share book" aria-label="Share book">' + ICONS.share + '</button>' +
-            '<button type="button" id="readerFsBtn" class="rt-icon-btn" title="Full Screen" aria-label="Full Screen">⛶</button>' +
+            '<button type="button" id="readerFsBtn" class="rt-icon-btn" title="Full Screen" aria-label="Full Screen">' + ICONS.fullscreen + '</button>' +
             downloadBtnHtml +
             '<div class="menu-anchor" id="readerMenuWrap">' +
-              '<button type="button" id="readerMenuBtn" class="rt-icon-btn menu-box-btn" aria-label="More reader options" title="Options, Format &amp; Actions">☰</button>' +
+              '<button type="button" id="readerMenuBtn" class="rt-icon-btn menu-box-btn" aria-label="More reader options" title="Options, Format &amp; Actions">' + ICONS.menu + '</button>' +
               '<div class="reader-dropdown" id="readerDropdown">' +
                 '<div class="dd-section"><span class="dd-label">Library &amp; Actions</span><div class="dd-list">' +
                   '<button type="button" id="ddDoneBtn">Mark Done</button>' +
@@ -4426,6 +4700,7 @@
         modalBody.querySelectorAll("[data-rtheme]").forEach(btn => {
           btn.onclick = () => {
             state.readerPrefs.theme = btn.dataset.rtheme;
+            state.readerPrefs.themeExplicit = true;
             safeWriteStorage("ob_reader_prefs", state.readerPrefs);
             syncThemeBtns();
             applyGutenbergIframePrefs(frameEl);
@@ -4482,6 +4757,7 @@
               cw.addEventListener("scroll", onScroll, { passive: true });
             } catch (_) {}
           };
+          applyGutenbergIframePrefs(frameEl);
           frameEl.addEventListener("load", bindGutenbergFrame);
           state.activeReaderCleanup = () => {
             clearTimeout(scrollTimer);
@@ -4808,7 +5084,7 @@
         '<div class="ig-handle-wrap"><div class="ig-handle"></div></div>' +
         '<div class="ig-header">' +
           '<div style="min-width:0;"><div class="ig-header-title">Reader Notes <span class="ig-count-pill" id="igCountPill">' + list.length + '</span></div><div class="ig-book-sub">' + escapeHtml(book.title) + '</div></div>' +
-          '<button type="button" class="icon-btn" id="igCloseBtn" aria-label="Close comments">✕</button>' +
+          '<button type="button" class="icon-btn" id="igCloseBtn" aria-label="Close comments" title="Close">' + ICONS.close + '</button>' +
         '</div>' +
         '<div class="ig-comments-scroll" id="igCommentsScroll">' + buildCommentListHtml(list, loading) + '</div>' +
         '<div class="ig-error-banner" id="igErrorBanner"></div>' +
@@ -4941,10 +5217,10 @@
         '</div>' +
         '<div class="card-body">' +
           '<div class="book-title" title="' + escapeHtml(book.title) + '">' + escapeHtml(book.title) + '</div>' +
-          '<div class="book-meta">' + escapeHtml(book.author) + (m.reads > 0 ? " • " + m.reads + " reads" : "") + '</div>' +
+          '<div class="book-meta">' + escapeHtml(book.author) + (m.reads > 0 ? " • " + formatReads(m.reads) : "") + '</div>' +
           '<div class="status-chips">' + (bmLabel ? '<span class="resume-chip' + (bm && bm.finished ? " done" : "") + '">' + escapeHtml(bmLabel) + '</span>' : "") + '</div>' +
           '<div class="actions">' +
-            '<button class="btn-primary btn-read" type="button">' + ((bm && !bm.finished) ? "Resume" : "Read") + '</button>' +
+            '<button class="btn-primary btn-read" type="button">' + (isBookReading(bm) ? "Resume" : "Read") + '</button>' +
             '<button class="btn-icon-sq btn-download" type="button" aria-label="Download" title="Download best file">' + ICONS.download + '</button>' +
             '<button class="btn-icon-sq btn-summary-toggle" type="button" aria-label="Book summary" title="Summary">' + ICONS.info + '</button>' +
           '</div>' +
@@ -5018,7 +5294,7 @@
 
       const allItems = Object.values(state.library).map(b => evaluateBookQuality(b));
       const finishedCount = allItems.filter(b => Boolean(state.bookmarks[b.id] && state.bookmarks[b.id].finished)).length;
-      const readingCount = allItems.length - finishedCount;
+      const readingCount = allItems.filter(b => isBookReading(state.bookmarks[b.id])).length;
       libStats.innerHTML =
         '<span><strong>' + allItems.length + '</strong> Saved</span>' +
         '<span><strong>' + readingCount + '</strong> Reading</span>' +
@@ -5045,8 +5321,9 @@
 
       const q = state.libSearch.trim().toLowerCase();
       let filtered = allItems.filter(b => {
-        const isDone = Boolean(state.bookmarks[b.id] && state.bookmarks[b.id].finished);
-        if (state.libTab === "reading" && isDone) return false;
+        const bm = state.bookmarks[b.id];
+        const isDone = Boolean(bm && bm.finished);
+        if (state.libTab === "reading" && !isBookReading(bm)) return false;
         if (state.libTab === "finished" && !isDone) return false;
         if (q && !(String(b.title || "").toLowerCase().includes(q) || String(b.author || "").toLowerCase().includes(q))) return false;
         return true;

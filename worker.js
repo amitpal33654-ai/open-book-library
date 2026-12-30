@@ -179,6 +179,72 @@ const FEED_CATS = {
   }
 };
 
+const LANG_MATCH_RULES = {
+  hi: { codes: ["hi","hin","hindi"], script: /[\u0900-\u097F]/ },
+  en: { codes: ["en","eng","english"] },
+  ur: { codes: ["ur","urd","urdu"], script: /[\u0600-\u06FF]/ },
+  sa: { codes: ["sa","san","sanskrit"], script: /[\u0900-\u097F]/ },
+  bn: { codes: ["bn","ben","bengali","bangla"], script: /[\u0980-\u09FF]/ },
+  mr: { codes: ["mr","mar","marathi"], script: /[\u0900-\u097F]/ },
+  ta: { codes: ["ta","tam","tamil"], script: /[\u0B80-\u0BFF]/ },
+  te: { codes: ["te","tel","telugu"], script: /[\u0C00-\u0C7F]/ },
+  gu: { codes: ["gu","guj","gujarati"], script: /[\u0A80-\u0AFF]/ },
+  kn: { codes: ["kn","kan","kannada"], script: /[\u0C80-\u0CFF]/ },
+  ml: { codes: ["ml","mal","malayalam"], script: /[\u0D00-\u0D7F]/ },
+  pa: { codes: ["pa","pan","punjabi"], script: /[\u0A00-\u0A7F]/ },
+  es: { codes: ["es","spa","spanish"] },
+  fr: { codes: ["fr","fre","fra","french"] },
+  de: { codes: ["de","ger","deu","german"] },
+  ar: { codes: ["ar","ara","arabic"], script: /[\u0600-\u06FF]/ },
+  fa: { codes: ["fa","per","fas","persian","farsi"], script: /[\u0600-\u06FF]/ },
+  ru: { codes: ["ru","rus","russian"], script: /[\u0400-\u04FF]/ },
+  zh: { codes: ["zh","chi","zho","chinese"], script: /[\u4E00-\u9FFF]/ },
+  ja: { codes: ["ja","jpn","japanese"], script: /[\u3040-\u30FF\u4E00-\u9FFF]/ },
+  pt: { codes: ["pt","por","portuguese"] },
+  it: { codes: ["it","ita","italian"] },
+  ko: { codes: ["ko","kor","korean"], script: /[\uAC00-\uD7AF]/ },
+  tr: { codes: ["tr","tur","turkish"] },
+  la: { codes: ["la","lat","latin"] },
+  el: { codes: ["el","gre","ell","greek"], script: /[\u0370-\u03FF]/ }
+};
+
+const EN_CLASSIC_OR_TEXTBOOK_RE = /\b(pride and prejudice|sense and sensibility|moby.?dick|sherlock holmes|alice'?s adventures|frankenstein|english\s+(?:class|reader|grammar|textbook|workbook|primer)|ncert\s+english|cbse\s+english|class\s*(?:1|i|2|ii|3|iii|4|iv|5|v)\s+english)\b/i;
+
+function isSpamOrNonBookWorker(iaId, title, subj = "") {
+  const id = String(iaId || "").trim();
+  const t = String(title || "").trim();
+  if (!id || id.length < 3 || t.length < 2) return true;
+  if (/^(?:tv|policy|test|demo|tmp|temp|misc|file|docs?|data|index|readme|\d{1,5})$/i.test(id)) return true;
+  if (/^(?:tv|policy|untitled|test|index|readme|0+)$/i.test(t)) return true;
+  const idLow = id.toLowerCase();
+  const tLow = t.toLowerCase();
+  if (/(?:mame\d|romcollection|popularbradownloadmore|downloadmore|notsnd-bra|newrtbra|simpsons-lat|popularbra)/.test(idLow + " " + tLow)) return true;
+  const hay = t + " " + String(subj || "");
+  if (/\b(rom collection|mame\s*\d|tv\s*dump|full\s*episodes?|s\d{2}e\d{2}|keygen|warez|crack(?:ed)?\s*software|firmware\s*dump|apk\s*download|gameplay|radio\s*broadcast|news\s*clips?|commercials?\s*compilation|catalog\s*of\s*copyright\s*entries)\b/i.test(hay)) return true;
+  return false;
+}
+
+function matchesLanguageWorker(title, langs, langKey) {
+  if (!langKey || langKey === "all") return true;
+  const rule = LANG_MATCH_RULES[langKey];
+  if (!rule) return true;
+  const t = String(title || "");
+  const normLangs = Array.isArray(langs) ? langs.map(x => String(x || "").trim().toLowerCase()).filter(Boolean) : [];
+  const hasCode = normLangs.some(l => rule.codes.some(c => l === c || (c.length >= 4 && l.includes(c))));
+  const hasScript = rule.script ? rule.script.test(t) : false;
+  const isIndicOrNonLatin = Boolean(rule.script) && langKey !== "en";
+  if (isIndicOrNonLatin && !hasScript) {
+    // Reject obvious English-only classics/textbooks in regional language feeds
+    if (EN_CLASSIC_OR_TEXTBOOK_RE.test(t)) return false;
+    const hasEngTag = normLangs.some(l => l === "en" || l === "eng" || l.includes("english"));
+    if (hasEngTag && !hasCode) return false;
+  }
+  if (hasScript || hasCode) return true;
+  // If metadata has no language tags at all, allow only for non-English queries if not English-classic mismatch
+  if (!normLangs.length) return !isIndicOrNonLatin;
+  return false;
+}
+
 function matchesCategoryWorker(title, subj, catKey) {
   if (!catKey || catKey === "all") return true;
   const cfg = FEED_CATS[catKey];
@@ -186,26 +252,49 @@ function matchesCategoryWorker(title, subj, catKey) {
   const t = String(title || "");
   const hay = (t + " " + String(subj || "")).trim();
   if (cfg.exc && cfg.exc.test(hay) && !cfg.inc.test(t)) return false;
+  // Prevent dictionaries from being tagged as Art/Science/Psychology/History via incidental subjects
+  if (["art","science","psychology","history","medical"].includes(catKey) && /\b(dictionary|lexicon|glossary|thesaurus|encyclop[ae]dia)\b/i.test(t) && !cfg.inc.test(t)) {
+    return false;
+  }
   return cfg.inc.test(hay);
 }
 
-function detectCategoryWorker(text = "") {
+function detectCategoryFromTextWorker(text) {
   const t = String(text || "").toLowerCase();
-  if (/ayurved|herbal|unani|charak|sushrut|ashtang|astang|nighantu|आयुर्वेद|चरक|सुश्रुत/.test(t)) return "ayurveda";
-  if (/medic|health|anatom|patholog|clinic|pharmac|surger|diseas|mbbs|chikitsa|चिकित्सा/.test(t)) return "medical";
-  if (/physics|math|algebra|calcul|geometr|trigonometr|chemist|ganit|bhautik|भौतिक|गणित/.test(t)) return "physics_math";
-  if (/comput|program|software|engineer|technolog|python|javascript|algorith|कंप्यूटर/.test(t)) return "tech";
-  if (/scien|biolog|ecolog|cell|astron|botan|zoolog|darwin|evolut|vigyan|विज्ञान/.test(t)) return "science";
-  if (/histor|ancie|empire|war|chronicle|civiliz|revolution|itihas|इतिहास/.test(t)) return "history";
-  if (/poet|poem|shayari|ghazal|kavita|kavya|dohe|verse|कविता|काव्य|शायरी/.test(t)) return "poetry";
-  if (/philosoph|relig|spirit|gita|ved|upanishad|buddh|islam|bible|darshan|दर्शन|गीता/.test(t)) return "philosophy";
-  if (/psycholog|mindset|self-help|habit|manovigyan|मनोविज्ञान/.test(t)) return "psychology";
-  if (/law|politic|constitut|govern|kanoon|samvidhan|कानून|संविधान/.test(t)) return "law_politics";
-  if (/econom|financ|business|trade|money|wealth|arthashastra|अर्थशास्त्र/.test(t)) return "economics";
-  if (/biograph|memoir|autobiog|jeevani|atmakatha|जीवनी/.test(t)) return "biography";
-  if (/art|music|paint|architect|drawing|sangeet|कला|संगीत/.test(t)) return "art";
-  if (/child|fairy|fable|panchatantra|पंचतंत्र/.test(t)) return "children";
-  return "literature";
+  if (/\b(ayurved\w*|herbal|unani|siddha|charak\w*|sushrut\w*|ashtang\w*|astang\w*|nighantu)\b|आयुर्वेद|चरक|सुश्रुत/.test(t)) return "ayurveda";
+  if (/\b(medic\w*|health\w*|anatom\w*|patholog\w*|clinic\w*|pharmac\w*|surger\w*|diseas\w*|mbbs|chikitsa)\b|चिकित्सा/.test(t)) return "medical";
+  if (/\b(physic\w*|math\w*|algebra\w*|calcul\w*|geometr\w*|trigonometr\w*|chemist\w*|ganit|bhautik\w*)\b|भौतिक|गणित/.test(t)) return "physics_math";
+  if (/\b(comput\w*|program\w*|software|engineer\w*|technolog\w*|python|javascript|algorith\w*)\b|कंप्यूटर/.test(t)) return "tech";
+  if (/\b(biolog\w*|ecolog\w*|astron\w*|botan\w*|zoolog\w*|darwin|evolut\w*|vigyan|science)\b|विज्ञान/.test(t)) return "science";
+  if (/\b(poet\w*|poem\w*|shayari|ghazal|kavita|kavya|dohe|verse\w*|sonnet\w*)\b|कविता|काव्य|शायरी/.test(t)) return "poetry";
+  if (/\b(fairy\s*tales?|fables?|panchatantra|children'?s\s*(?:stories|literature|fiction)|juvenile\s*fiction|nursery)\b|पंचतंत्र/.test(t)) return "children";
+  if (/\b(philosoph\w*|relig\w*|spirit\w*|gita|vedas?|vedanta|upanishad|buddh\w*|islam\w*|bible|quran|darshan|ethics)\b|दर्शन|गीता/.test(t)) return "philosophy";
+  if (/\b(psycholog\w*|mindset|self[- ]help|habit\w*|manovigyan|psychoanaly\w*|cognitive)\b|मनोविज्ञान/.test(t)) return "psychology";
+  if (/\b(laws?|legal|politic\w*|constitut\w*|govern\w*|kanoon|samvidhan)\b|कानून|संविधान/.test(t)) return "law_politics";
+  if (/\b(econom\w*|financ\w*|business|trade|commerce|money|wealth|investing|arthashastra)\b|अर्थशास्त्र/.test(t)) return "economics";
+  if (/\b(biograph\w*|memoir\w*|autobiog\w*|jeevani|atmakatha)\b|जीवनी/.test(t)) return "biography";
+  if (/\b(histor\w*|empire|chronicle|civiliz\w*|revolution|dynasty|itihas\w*|world\s*war|ancient\s*history)\b|इतिहास/.test(t)) return "history";
+  if (/\b(art|arts|music\w*|paint\w*|architect\w*|sculpt\w*|drawing|sangeet)\b|कला|संगीत/.test(t)) return "art";
+  return "";
+}
+
+function detectCategoryWorker(titleOrText = "", subj = "") {
+  const title = String(titleOrText || "");
+  const s = String(subj || "");
+  const combined = (title + " " + s).toLowerCase();
+  // Reference works stay in literature rather than incidental tags (e.g., Chambers's Dictionary -> Art)
+  if (/\b(dictionary|lexicon|glossary|thesaurus|encyclop[ae]dia)\b/i.test(title)) return "literature";
+  // Primary title match wins over incidental subjects
+  const fromTitle = detectCategoryFromTextWorker(title);
+  if (fromTitle) return fromTitle;
+  // Primary fiction/story genres win over incidental historical/psychological subjects (e.g., Moby-Dick, Sense & Sensibility, Premchand stories)
+  if (/\b(short\s+stories|fiction|novels?|romance|mystery|thriller|upanyas|kahani|tales?)\b|उपन्यास|कहानी/.test(combined)) {
+    if (/\b(fairy\s*tales?|fables?|panchatantra|children'?s|juvenile\s*fiction)\b|पंचतंत्र/.test(combined)) return "children";
+    if (!/\b(science\s+fiction|non[- ]?fiction)\b/.test(combined)) return "literature";
+    return "literature";
+  }
+  const fromSubj = detectCategoryFromTextWorker(s);
+  return fromSubj || "literature";
 }
 
 function cleanTitleCoreWorker(t) {
@@ -462,9 +551,17 @@ function sanitizeGutenbergHtml(rawHtml) {
 function buildReaderCss(initialTheme) {
   const safeTheme = ["dark", "sepia", "light"].includes(initialTheme) ? initialTheme : "dark";
   return `<style id="ob-reader-theme">
-:root { --ob-bg: #0f1218; --ob-fg: #ebe6dc; --ob-heading: #faf6ef; --ob-link: #eab054; --ob-rule: #2a303d; --ob-fs: 18px; }
-html[data-ob-theme="sepia"], html[data-ob-theme="sepia"] body { --ob-bg: #f6efe2; --ob-fg: #3b2f22; --ob-heading: #231a12; --ob-link: #9a520c; --ob-rule: #d9cbb6; }
-html[data-ob-theme="light"], html[data-ob-theme="light"] body { --ob-bg: #fcfbf8; --ob-fg: #1d2129; --ob-heading: #0e1116; --ob-link: #b45309; --ob-rule: #e2dfd8; }
+:root { --ob-bg: #0f1218; --ob-fg: #ebe6dc; --ob-heading: #faf6ef; --ob-link: #eab054; --ob-rule: #2a303d; --ob-fs: 18px; --ob-sb-track: #0f1218; --ob-sb-thumb: #3b4252; --ob-sb-hover: #525c72; color-scheme: dark; }
+html[data-ob-theme="sepia"], html[data-ob-theme="sepia"] body { --ob-bg: #f6efe2; --ob-fg: #3b2f22; --ob-heading: #231a12; --ob-link: #9a520c; --ob-rule: #d9cbb6; --ob-sb-track: #f6efe2; --ob-sb-thumb: #c8b89f; --ob-sb-hover: #b39f82; color-scheme: light; }
+html[data-ob-theme="light"], html[data-ob-theme="light"] body { --ob-bg: #fcfbf8; --ob-fg: #1d2129; --ob-heading: #0e1116; --ob-link: #b45309; --ob-rule: #e2dfd8; --ob-sb-track: #fcfbf8; --ob-sb-thumb: #cbc6bc; --ob-sb-hover: #b0aaa0; color-scheme: light; }
+html {
+  scrollbar-color: var(--ob-sb-thumb) var(--ob-sb-track);
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--ob-sb-track); }
+::-webkit-scrollbar-thumb { background: var(--ob-sb-thumb); border-radius: 999px; border: 2px solid var(--ob-sb-track); }
+::-webkit-scrollbar-thumb:hover { background: var(--ob-sb-hover); }
 html, body {
   background: var(--ob-bg) !important;
   color: var(--ob-fg) !important;
@@ -474,9 +571,9 @@ html, body {
   max-width: 760px !important;
   margin: 0 auto !important;
   padding: 28px 22px 72px !important;
-  transition: background 0.18s ease, color 0.18s ease;
+  transition: none !important;
 }
-body * { color: inherit !important; background-color: transparent !important; border-color: var(--ob-rule) !important; }
+body * { color: inherit !important; background-color: transparent !important; border-color: var(--ob-rule) !important; transition: none !important; }
 a { color: var(--ob-link) !important; text-decoration: underline; text-underline-offset: 2px; }
 img { max-width: 100% !important; height: auto !important; border-radius: 6px; margin: 12px auto; display: block; }
 pre { white-space: pre-wrap !important; word-wrap: break-word !important; font-family: Georgia, "Times New Roman", serif !important; font-size: calc(var(--ob-fs) - 1px) !important; line-height: 1.75 !important; }
@@ -738,13 +835,13 @@ export default {
 
       const iaUrl = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(iaClauses.join(" AND ")) +
         "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year" +
-        "&sort[]=downloads+desc&rows=16&page=" + page + "&output=json";
+        "&sort[]=downloads+desc&rows=28&page=" + page + "&output=json";
 
       const olParts = ["subject:" + olTopic];
       if (lang === "all" && ctry === "all" && cat === "all") olParts.push("ebook_access:public");
       if (langObj.ol) olParts.push("language:" + langObj.ol);
       if (ctryQ) olParts.push(ctryQ);
-      const olUrl = "https://openlibrary.org/search.json?limit=10&offset=" + ((page - 1) * 10) +
+      const olUrl = "https://openlibrary.org/search.json?limit=14&offset=" + ((page - 1) * 14) +
         "&fields=key,title,author_name,cover_i,ia,subject,language,first_publish_year,ebook_access,public_scan_b&q=" +
         encodeURIComponent(olParts.join(" "));
 
@@ -753,7 +850,7 @@ export default {
       if (ctryQ && ctry !== "india") hiClauses.push('("' + ctryQ + '")');
       const hiUrl = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(hiClauses.join(" AND ")) +
         "&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=subject&fl[]=language&fl[]=downloads&fl[]=year" +
-        "&sort[]=downloads+desc&rows=8&page=" + page + "&output=json";
+        "&sort[]=downloads+desc&rows=12&page=" + page + "&output=json";
 
       const fetchGut = (cat === "all" && lang === "all" && ctry === "all");
       const [iaData, hiData, olData, gData] = await Promise.all([
@@ -764,9 +861,10 @@ export default {
       ]);
 
       const merged = new Map();
-      const pushBook = (b, bonus = 0) => {
+      const langFallback = new Map();
+      const pushToMap = (targetMap, b, bonus = 0) => {
         if (!b || !b.title || !b.mergeKey) return;
-        const ex = merged.get(b.mergeKey);
+        const ex = targetMap.get(b.mergeKey);
         if (ex) {
           if (b.sources.archive) {
             if (!ex.sources.archive) ex.sources.archive = b.sources.archive;
@@ -789,9 +887,18 @@ export default {
           }
           ex._rank = Math.max(ex._rank, b._rank + bonus) + 10;
         } else {
-          b._rank = (b._rank || 0) + bonus;
-          merged.set(b.mergeKey, b);
+          const clone = Object.assign({}, b, { _rank: (b._rank || 0) + bonus });
+          targetMap.set(b.mergeKey, clone);
         }
+      };
+      const pushBook = (b, bonus = 0) => {
+        if (!b || !b.title || !b.mergeKey) return;
+        if (lang !== "all" && !matchesLanguageWorker(b.title, b.langs, lang)) {
+          // Hold non-spam fallback items in case strict language filter drops below safe threshold
+          if (!EN_CLASSIC_OR_TEXTBOOK_RE.test(b.title)) pushToMap(langFallback, b, bonus);
+          return;
+        }
+        pushToMap(merged, b, bonus);
       };
 
       const normIa = (d, isHiLane) => {
@@ -800,10 +907,11 @@ export default {
         const title = String(Array.isArray(d.title) ? d.title[0] : (d.title || iaId)).trim();
         const author = String(Array.isArray(d.creator) ? d.creator[0] : (d.creator || "Archive Contributor")).trim();
         const subj = Array.isArray(d.subject) ? d.subject.slice(0, 5).join(", ") : String(d.subject || "");
+        if (isSpamOrNonBookWorker(iaId, title, subj)) return null;
         if (!matchesCategoryWorker(title, subj, cat)) return null;
         const rawLangs = Array.isArray(d.language) ? d.language : (d.language ? [d.language] : []);
         const langs = rawLangs.map(x => String(x).toLowerCase());
-        const detected = detectCategoryWorker(title + " " + subj);
+        const detected = detectCategoryWorker(title, subj);
         const bookCat = cat !== "all" ? cat : detected;
         const coverUrl = "https://archive.org/services/img/" + encodeURIComponent(iaId);
         const dl = Number(d.downloads || 0);
@@ -838,6 +946,7 @@ export default {
           const title = String(doc.title || "Untitled Open Book").trim();
           const author = String((doc.author_name && doc.author_name[0]) || "Unknown Author").trim();
           const subj = (doc.subject || []).slice(0, 5).join(", ");
+          if (isSpamOrNonBookWorker(bestIaId, title, subj)) continue;
           if (!matchesCategoryWorker(title, subj, cat)) continue;
           const coverId = doc.cover_i || null;
           const coverUrl = coverId ? "/api/cover/" + coverId : ("https://archive.org/services/img/" + encodeURIComponent(bestIaId));
@@ -847,7 +956,7 @@ export default {
           pushBook({
             id,
             mergeKey: (cleanTitleCoreWorker(title).slice(0, 48) || id) + "|" + authorLastWorker(author),
-            title, author, category: cat !== "all" ? cat : detectCategoryWorker(title + " " + subj), langs,
+            title, author, category: cat !== "all" ? cat : detectCategoryWorker(title, subj), langs,
             summary: subj ? "Subjects: " + subj + " (" + (doc.first_publish_year || "Archive") + ")" : "Open Library + Archive edition.",
             coverUrl, directCoverUrl,
             sources: { archive: { olKey: doc.key || null, iaIds: uniqueIa, iaId: bestIaId, coverId, coverUrl, directCoverUrl, downloads: 0, isPublicAccess: doc.ebook_access === "public" || Boolean(doc.public_scan_b) }, gutenberg: null },
@@ -879,7 +988,7 @@ export default {
           pushBook({
             id: "gutenberg:" + gb.id,
             mergeKey: (cleanTitleCoreWorker(title).slice(0, 48) || String(gb.id)) + "|" + authorLastWorker(author),
-            title, author, category: cat !== "all" ? cat : detectCategoryWorker(title + " " + subj),
+            title, author, category: cat !== "all" ? cat : detectCategoryWorker(title, subj),
             langs: Array.isArray(gb.languages) ? gb.languages.map(x => String(x).toLowerCase()) : [],
             summary: subj ? "Project Gutenberg • " + subj : "Project Gutenberg classic.",
             coverUrl: cov, directCoverUrl: cov,
@@ -890,9 +999,18 @@ export default {
         }
       }
 
+      // Never-Empty Fallback: if strict language filter leaves < 5 items, gracefully fill from non-spam fallback pool
+      if (merged.size < 5 && langFallback.size > 0) {
+        const extras = Array.from(langFallback.values()).sort((a, b) => (b._rank || 0) - (a._rank || 0));
+        for (const ex of extras) {
+          if (merged.size >= 20) break;
+          if (!merged.has(ex.mergeKey)) merged.set(ex.mergeKey, ex);
+        }
+      }
+
       const books = Array.from(merged.values())
         .sort((a, b) => (b._rank || 0) - (a._rank || 0))
-        .slice(0, 24)
+        .slice(0, 20)
         .map(({ _rank, ...rest }) => rest);
 
       const payload = JSON.stringify({ ok: true, cat, page, books, hasMore: true });
